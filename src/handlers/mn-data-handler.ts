@@ -1,4 +1,3 @@
-import { ReturnBody } from "@aidenlx/obsidian-bridge";
 import assertNever from "assert-never";
 import equal from "fast-deep-equal/es6";
 import { EditorPosition, MarkdownFileInfo, MarkdownView, Notice } from "obsidian";
@@ -9,10 +8,9 @@ import MNComp from "../main";
 import { DEFAULT_TPL_NAME } from "../settings";
 import Link from "../template/basic/link";
 import NoteTemplate from "../template/note-template";
-import SelTemplate from "../template/sel-template";
 import { NoTplFoundError, RenderError } from "../template/template";
 import TocTemplate from "../template/toc-template";
-import { TplCfgTypes } from "../typings/tpl-cfg";
+import { SupportedReturnBody, TplCfgTypes } from "../typings/tpl-cfg";
 
 abstract class MNDataHandlerErr_General extends Error {
   constructor(public type: ErrType) {
@@ -102,7 +100,6 @@ export const handleError = (
 };
 export default class MNDataHandler {
   private note = new NoteTemplate(this.plugin);
-  private sel = new SelTemplate(this.plugin);
   private toc = new TocTemplate(this.plugin);
 
   constructor(private plugin: MNComp) {}
@@ -147,16 +144,13 @@ export default class MNDataHandler {
   async previewWith(
     type: TplCfgTypes,
     tplName: string,
-    body?: ReturnBody,
+    body?: SupportedReturnBody,
   ): Promise<string | null> {
     try {
       if (!body) body = await this.readFromInput();
       let rendered: string;
       if (type !== body.type) throw new NoTargetDataErr(type);
       switch (body.type) {
-        case "sel":
-          rendered = this.sel.prerender(body, tplName);
-          break;
         case "note":
           rendered = this.note.prerender(body, tplName);
           break;
@@ -175,7 +169,7 @@ export default class MNDataHandler {
   async insertToNote(
     view?: MarkdownView | MarkdownFileInfo,
     data?: {
-      target: TplCfgTypes | ReturnBody;
+      target: TplCfgTypes | SupportedReturnBody;
       tplName: string;
     },
     callbacks?: Parameters<typeof handleError>[1],
@@ -193,7 +187,7 @@ export default class MNDataHandler {
         ? this.refCallback(view)
         : undefined;
 
-      let body: ReturnBody, templateName: string;
+      let body: SupportedReturnBody, templateName: string;
       if (data) {
         const { target, tplName } = data;
         templateName = tplName;
@@ -209,9 +203,6 @@ export default class MNDataHandler {
       }
       let template: string;
       switch (body.type) {
-        case "sel":
-          template = this.sel.render(body, templateName);
-          break;
         case "note":
           template = await this.note.render(body, templateName, refCallback);
           break;

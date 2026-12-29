@@ -2,7 +2,6 @@ import {
   checkVersion,
   isDataFromMN,
   JsonToObj,
-  ReturnBody,
   UrlToObj,
 } from "@aidenlx/obsidian-bridge";
 import {
@@ -15,6 +14,7 @@ import {
 } from "obsidian";
 
 import { OBBRIDGE_MIN_VERSION } from "../misc";
+import { SupportedReturnBody } from "../typings/tpl-cfg";
 
 const RECIEVED_FLAG = "<!--MN_LINK_RECIEVED--->";
 
@@ -68,7 +68,10 @@ const resolveElectronClipboard = (): DesktopClipboard | null => {
 export default class InputListener extends Events {
   info: CbInfo | UrlInfo;
 
-  private desktopCache: { raw: string; body: ReturnBody | null } | null = null;
+  private desktopCache: {
+    raw: string;
+    body: SupportedReturnBody | null;
+  } | null = null;
   private listenersInitialized = false;
 
   constructor(private plugin: Plugin) {
@@ -127,7 +130,10 @@ export default class InputListener extends Events {
     }
   }
 
-  private updateDesktopCache(raw: string, silent = false): ReturnBody | null {
+  private updateDesktopCache(
+    raw: string,
+    silent = false,
+  ): SupportedReturnBody | null {
     if (this.desktopCache && this.desktopCache.raw === raw) {
       return this.desktopCache.body;
     }
@@ -149,7 +155,7 @@ export default class InputListener extends Events {
     return !!text && text === RECIEVED_FLAG;
   }
 
-  parseClipboardEvent(evt: ClipboardEvent): ReturnBody | null {
+  parseClipboardEvent(evt: ClipboardEvent): SupportedReturnBody | null {
     const text = evt.clipboardData?.getData("text");
     if (!text) return null;
     if (isCbInfo(this.info)) {
@@ -166,7 +172,7 @@ export default class InputListener extends Events {
     return null;
   }
 
-  readFromInputSync(): ReturnBody | null {
+  readFromInputSync(): SupportedReturnBody | null {
     if (!isCbInfo(this.info)) return null;
     if (this.info.instance) {
       try {
@@ -207,7 +213,7 @@ export default class InputListener extends Events {
   }
 
   /** read from clipboard/cache */
-  async readFromInput(): Promise<ReturnBody | null> {
+  async readFromInput(): Promise<SupportedReturnBody | null> {
     if (isCbInfo(this.info)) {
       const text = await this.readClipboardText();
       if (!text) return null;
@@ -228,7 +234,7 @@ export default class InputListener extends Events {
   private parse(
     src: string | ObsidianProtocolData,
     silent = false,
-  ): ReturnBody | null {
+  ): SupportedReturnBody | null {
     const result = typeof src === "string" ? JsonToObj(src) : UrlToObj(src);
     if (!result) return null;
     const verCompare = checkVersion(result[0], OBBRIDGE_MIN_VERSION);
@@ -245,6 +251,9 @@ export default class InputListener extends Events {
           `Please Upgrade Obsidian Bridge to v${OBBRIDGE_MIN_VERSION} or Higher`,
         );
       }
+      return null;
+    }
+    if (result[1].type === "sel") {
       return null;
     }
     return result[1];

@@ -49,7 +49,6 @@ export const DEFAULT_SETTINGS: MNCompSettings = {
     [/[“”„‟〝〞〟＂]/g, '"'],
   ],
   templates: {
-    sel: getDefault<"sel">({ sel: "{{Selection}}" }, { pin: true, cmd: true }),
     note: getDefault<"note">(
       {
         body: "\n{{#Title}}\n## {{.}}\n\n{{/Title}}{{Excerpt}}{{Link}}{{> CmtBreak}}{{> Comments}}\n",

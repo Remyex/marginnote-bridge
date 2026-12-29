@@ -17,7 +17,6 @@ import { filterKeyWithType, strToFragment } from "./misc";
 import MNComp from "./main";
 import { DEFAULT_SETTINGS } from "./settings";
 import { NoteViewKeys } from "./template/note-template";
-import { SelViewKeys } from "./template/sel-template";
 import { TocViewKeys } from "./template/toc-template";
 import {
   Templates,
@@ -77,7 +76,7 @@ export class MNCompSettingTab extends PluginSettingTab {
       .setName(t("settings.tpl_cfg.heading"))
       .setHeading().settingEl;
 
-    const types = ["sel", "note", "toc"] as const,
+    const types = ["note", "toc"] as const,
       anchors = types.map((t) => {
         // display each section for different template types
         const [id, heading] = this.tplCfg(t);
@@ -209,14 +208,6 @@ export class MNCompSettingTab extends PluginSettingTab {
         const cfgKey = cfgK as keyof typeof cfg;
         if (cfgKey === "templates") {
           switch (type) {
-            case "sel":
-              setTemplates(
-                cfgVal as Templates<"sel">,
-                entryEl,
-                this,
-                setSel,
-              );
-              break;
             case "note":
               setTemplates(
                 cfgVal as Templates<"note">,
@@ -361,20 +352,6 @@ const setNote: setNameDescFunc<"note"> = (key) => {
         t("settings.tpl_cfg.templates_name.note_cmt_linked"),
         t("settings.tpl_cfg.templates_desc.note_cmt_linked", {
           phs: getPlaceholders(key),
-        }),
-      ];
-    default:
-      assertNever(key);
-  }
-};
-
-const setSel: setNameDescFunc<"sel"> = (key) => {
-  switch (key) {
-    case "sel":
-      return [
-        t("settings.tpl_cfg.templates_name.sel"),
-        t("settings.tpl_cfg.templates_desc.sel", {
-          phs: SelViewKeys.map((v) => `{{${v}}}`).join(", "),
         }),
       ];
     default:

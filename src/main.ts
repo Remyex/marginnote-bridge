@@ -1,4 +1,3 @@
-import { ReturnBody } from "@aidenlx/obsidian-bridge";
 import {
   addIcon,
   Editor,
@@ -7,6 +6,7 @@ import {
   Menu,
   Plugin,
 } from "obsidian";
+import { SupportedReturnBody } from "./typings/tpl-cfg";
 import { MNCompSettingTab } from "./setting-tab";
 import {
   DEFAULT_SETTINGS,
@@ -51,7 +51,7 @@ export default class MNComp extends Plugin {
     const populateMenu = (
       menu: Menu,
       view: MarkdownView | MarkdownFileInfo,
-      data: ReturnBody,
+      data: SupportedReturnBody,
     ) => {
       const templates = this.settings.templates[data.type],
         getClickHandler = (tpl: string) => () => {

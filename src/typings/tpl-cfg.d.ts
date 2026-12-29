@@ -1,6 +1,7 @@
-import { DataType } from "@aidenlx/obsidian-bridge";
+import { DataType, ReturnBody, ReturnBody_Sel } from "@aidenlx/obsidian-bridge";
 
-export type TplCfgTypes = DataType;
+export type TplCfgTypes = Exclude<DataType, "sel">;
+export type SupportedReturnBody = Exclude<ReturnBody, ReturnBody_Sel>;
 
 export type Templates<K extends TplCfgTypes> = Record<
   TypeTplParamsMap[K],
@@ -14,7 +15,6 @@ interface TemplateCfg<K extends TplCfgTypes> {
   cmd: boolean;
 }
 interface TypeTplParamsMap {
-  sel: "sel";
   note: "body" | "comment" | "cmt_linked";
   toc: "item";
 }
@@ -22,7 +22,6 @@ interface TypeTplParamsMap {
 export type TplValue = string;
 
 interface TypeExtParamsMap {
-  sel: Record<never, never>;
   note: Record<never, never>;
   toc: {
     /** true: use tab/space based on setting, false: no indent */
@@ -34,10 +33,7 @@ export type ExtParams<K extends TplCfgTypes> = TypeExtParamsMap[K] &
 
 export type TplCfgRec<K extends TplCfgTypes> = TemplateCfg<K> &
   TypeExtParamsMap[K];
-export type TplCfgRecs =
-  | TplCfgRec<"toc">
-  | TplCfgRec<"sel">
-  | TplCfgRec<"note">;
+export type TplCfgRecs = TplCfgRec<"toc"> | TplCfgRec<"note">;
 type toExport<K extends TplCfgTypes> = {
   src: {
     [Key in K]: { cfgs: Map<string, TplCfgRec<K>> };
@@ -47,5 +43,5 @@ type toExport<K extends TplCfgTypes> = {
   };
 };
 
-type TemplateSettings = toExport<"sel"> & toExport<"note"> & toExport<"toc">;
+type TemplateSettings = toExport<"note"> & toExport<"toc">;
 export default TemplateSettings;
