@@ -6,6 +6,9 @@ const dict = {
   },
   notice: {
     preview_empty: "Template rendered an empty string.",
+    template_created: 'Created template "{{name}}".',
+    template_reset: 'Reset template "{{name}}" to built-in defaults.',
+    template_deleted: 'Deleted template "{{name}}".',
     error: {
       general: "Error while {{action}}, check console for details",
       no_target_data: "Recieved {{type}} data cannot use this template",
@@ -20,8 +23,7 @@ const dict = {
     general: {
       heading: "General",
       date_format_name: "Date and time format",
-      date_format_desc:
-        "Format used for date and time placeholders in templates.",
+      date_format_desc: "Format used for date and time placeholders.",
       date_format_preview: "Preview:",
       check_details: "Format reference",
     },
@@ -30,42 +32,71 @@ const dict = {
         note: "Note templates",
         toc: "Table of contents templates",
       },
-      custom_heading: "Custom templates",
-      default_desc: "Built-in default template (cannot be deleted).",
-      empty_custom: "No custom templates yet. Select + to add one.",
-      add_new: "Add template",
+      content_headings: {
+        note: "Note template",
+        toc: "Table of contents template",
+      },
+      default_name: "Default",
+      default_desc: {
+        note: "Used when pasting notes directly.",
+        toc: "Used when pasting a table of contents directly.",
+      },
+      custom_desc: "Custom template.",
+      add_tooltip: {
+        note: "New note template",
+        toc: "New table of contents template",
+      },
       name_label: "Template name",
-      name_desc: "Unique identifier used in menus and commands.",
-      placeholders_label: "Placeholders:",
-      preview_name: "Preview with clipboard data",
-      preview_desc:
-        "Render this template using the current MarginNote data in your clipboard.",
+      name_desc: "Unique name shown in menus and commands.",
+      placeholders_label: "Insert:",
+      placeholders_hint: "Select a placeholder to insert at the cursor",
       groups: {
         options: "Options",
-        content: "Template content",
         actions: "Actions",
+      },
+      actions: {
+        preview_name: "Preview with clipboard data",
+        preview_desc:
+          "Render this template using the current MarginNote data in your clipboard.",
+        preview_btn: "Preview",
+        duplicate_name: "Duplicate template",
+        duplicate_desc: "Create a new custom template starting from this one.",
+        duplicate_btn: "Duplicate",
+        reset_name: "Reset to default",
+        reset_desc: "Restore the built-in template content and options.",
+        reset_btn: "Reset",
+        reset_confirm_title: "Reset template",
+        reset_confirm_msg:
+          'Restore "{{name}}" to the built-in default content and options? Your edits will be overwritten.',
+        delete_name: "Delete template",
+        delete_desc: "Permanently remove this custom template.",
+        delete_btn: "Delete",
+        delete_confirm_title: "Delete template",
+        delete_confirm_msg:
+          'Permanently delete "{{name}}"? This action cannot be undone.',
       },
       status: {
         menu: "Menu",
+        submenu: "Submenu",
         command: "Command",
-        hidden: "Hidden",
       },
       errors: {
         empty_name: "Template name cannot be empty.",
+        reserved_name: 'The name "default" is reserved.',
         duplicate_name: "A template with this name already exists.",
       },
       indent_auto_name: "Use editor indentation",
       indent_auto_desc:
         "Match your Obsidian tab or space indentation settings.",
-      indent_char_name: "Custom indent character",
+      indent_char_name: "Custom indent characters",
       indent_char_desc: "Repeated once per nesting level.",
       toggles_name: {
         pin: "Pin to editor menu",
         cmd: "Add as command",
       },
       toggles_desc: {
-        pin: "Show this template directly in the editor context menu instead of a submenu.",
-        cmd: "Register a dedicated command for this template (reload Obsidian to apply).",
+        pin: "Show this template directly in the editor context menu instead of the submenu.",
+        cmd: "Register a dedicated command in the command palette for this template.",
       },
       templates_name: {
         note_body: "Note body",
@@ -78,7 +109,7 @@ const dict = {
           "Main template for imported notes. Use {{> Comments}} to insert comments and merged notes.",
         note_comment: "Subtemplate rendered for each regular comment.",
         note_cmt_linked: "Subtemplate rendered for each merged note.",
-        toc_item: "Template rendered line by line for each TOC item.",
+        toc_item: "Template rendered line by line for each item.",
       },
     },
     video: {

@@ -1,3 +1,200 @@
+.mn-general-group {
+  input[type="text"] {
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-small);
+    min-width: 190px;
+  }
+
+  .mn-date-preview-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: var(--size-4-1);
+  }
+
+  .mn-date-preview {
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-smaller);
+    color: var(--text-normal);
+    padding: 1px 6px;
+    border-radius: var(--radius-s);
+    background-color: var(--background-primary);
+    border: 1px solid var(--background-modifier-border);
+  }
+
+  .mn-date-preview-sep {
+    color: var(--text-faint);
+  }
+}
+
+.setting-item.mn-name-field {
+  .setting-item-control {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--size-4-1);
+  }
+
+  input[type="text"] {
+    min-width: 220px;
+
+    &.is-invalid {
+      border-color: var(--text-error);
+    }
+  }
+
+  .mn-inline-error {
+    display: none;
+    font-size: var(--font-ui-smaller);
+    color: var(--text-error);
+    text-align: right;
+
+    &.is-visible {
+      display: block;
+    }
+  }
+}
+
+.setting-item.mn-template-field {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--size-4-2);
+
+  .setting-item-info {
+    margin-inline-end: 0;
+    width: 100%;
+  }
+
+  .setting-item-control {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: var(--size-4-2);
+  }
+
+  .mn-code-textarea {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 96px;
+    box-sizing: border-box;
+    padding: var(--size-4-2) var(--size-4-3);
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-smaller);
+    line-height: 1.55;
+    tab-size: 2;
+    resize: vertical;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    background-color: var(--background-modifier-form-field);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+    color: var(--text-normal);
+
+    &:focus {
+      border-color: var(--background-modifier-border-focus);
+    }
+  }
+
+  .mn-placeholder-bar {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--size-4-2);
+  }
+
+  .mn-placeholder-label {
+    font-size: var(--font-ui-smaller);
+    color: var(--text-faint);
+    padding-top: 3px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .mn-placeholder-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-4-1);
+    flex: 1;
+    min-width: 0;
+  }
+
+  button.mn-placeholder-chip {
+    appearance: none;
+    box-shadow: none;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 2px 7px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+    background-color: var(--background-primary);
+    color: var(--text-muted);
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-normal);
+    line-height: 1.4;
+    cursor: pointer;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease;
+
+    &:hover {
+      background-color: var(--background-modifier-hover);
+      border-color: var(--interactive-accent);
+      color: var(--text-normal);
+      box-shadow: none;
+    }
+
+    &:active {
+      transform: translateY(0.5px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--background-modifier-border-focus);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.mn-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--size-4-2);
+  margin-top: var(--size-4-4);
+}
+
+.mn-modal-message {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.mn-field-error {
+  display: none;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-error);
+  margin-top: calc(var(--size-4-2) * -1);
+  margin-bottom: var(--size-4-2);
+
+  &.is-visible {
+    display: block;
+  }
+}
+
+.mn-new-template-modal {
+  .setting-item {
+    border-top: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .setting-item + .setting-item {
+    border-top: 1px solid var(--background-modifier-border);
+  }
+}
+
 .mn-preview-modal {
   .modal-content {
     display: flex;
