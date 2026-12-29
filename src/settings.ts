@@ -48,12 +48,7 @@ export const DEFAULT_SETTINGS: MNCompSettings = {
   aliasBelowH1: false,
   textPostProcess: [
     [/ {2,}/g, " "],
-    [/(\d+?\.(?![\d]).+?) +?/g, "$1："],
     [/^[;,. ]+|[;,. ]+$|\B | \B/g, ""],
-    [/;/g, "；"],
-    [/,/g, "，"],
-    [/([A-Za-z0-9])\s{0,}，\s{0,}(?=[A-Za-z0-9])/g, "$1,"],
-    [/:/g, "："],
     [/〜/g, "~"],
     [/[“”„‟〝〞〟＂]/g, '"'],
   ],

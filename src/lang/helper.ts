@@ -1,11 +1,9 @@
 import { createInstance, type i18n } from "i18next";
 
 import en from "./en";
-import zh from "./zh";
 
-const resources: Record<"en" | "zh", { default: Dict }> = {
+const resources: Record<"en", { default: Dict }> = {
   en: { default: en },
-  zh: { default: zh },
 };
 
 const rawLang: unknown = localStorage.getItem("language");
@@ -91,7 +89,7 @@ type GetDictValue<T extends string, O> = T extends `${infer A}.${infer B}`
   ? O[T]
   : never;
 
-// T is the dictionary, S ist the next string part of the object property path
+// T is the dictionary, S is the next string part of the object property path
 // If S does not match dict shape, return its next expected properties
 type DeepKeys<T, S extends string> = T extends object
   ? S extends `${infer I1}.${infer I2}`

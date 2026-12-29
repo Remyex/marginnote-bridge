@@ -3,7 +3,6 @@ import { unescape } from "html-escaper";
 
 export const OBBRIDGE_MIN_VERSION = "3.0.4".replace(/\.\d+$/, ".x");
 export const trimEmpty = (str: string) => str.replace(/^\s+|\s+$/g, "");
-export const ChsRegex = /[\u4e00-\u9fa5]/g;
 
 // Range as Number type <https://github.com/microsoft/TypeScript/issues/15480>
 type PrependNextNum<A extends Array<unknown>> = A["length"] extends infer T
