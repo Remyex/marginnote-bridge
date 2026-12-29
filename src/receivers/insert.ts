@@ -2,6 +2,7 @@ import equal from "fast-deep-equal/es6";
 
 import t from "../lang/helper";
 import MNComp from "../mn-main";
+import { DEFAULT_TPL_NAME } from "../settings";
 import { TplCfgTypes } from "../typings/tpl-cfg";
 
 const setInsertData = (plugin: MNComp): void => {
@@ -20,7 +21,10 @@ const setInsertData = (plugin: MNComp): void => {
         checkIsMNData(evt)
       ) {
         evt.preventDefault();
-        insertToNote(view);
+        const body = plugin.inputListener.parseClipboardEvent(evt);
+        if (body) {
+          insertToNote(view, { target: body, tplName: DEFAULT_TPL_NAME });
+        }
       }
     }),
   );

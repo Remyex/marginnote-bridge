@@ -1,3 +1,4 @@
+import { ReturnBody } from "@aidenlx/obsidian-bridge";
 import { addIcon, MarkdownView, Menu, Plugin } from "obsidian";
 import { MNCompSettingTab } from "setting-tab";
 import {
@@ -33,6 +34,7 @@ export default class MNComp extends Plugin {
     this.addSettingTab(new MNCompSettingTab(this));
 
     // register mn note handlers
+    this.inputListener.init();
     setInsertData(this);
 
     this.registerEditorMenu();
@@ -60,17 +62,13 @@ export default class MNComp extends Plugin {
   }
 
   registerEditorMenu() {
-    const onEditorMenu = async (
-      menu: Menu,
-      _editor: any,
-      view: MarkdownView,
-    ) => {
-      const data = await this.inputListener.readFromInput();
-
-      if (!data) return;
+    const populateMenu = (menu: Menu, view: MarkdownView, data: ReturnBody) => {
       const templates = this.settings.templates[data.type],
         getClickHandler = (tpl: string) => () =>
-          this.mnHandler.insertToNote(view, { target: data, tplName: tpl });
+          this.mnHandler.insertToNote(view, {
+            target: data.type,
+            tplName: tpl,
+          });
       let subMenu = new Menu(this.app),
         hasSub = false;
       for (const [name, tpl] of templates.cfgs) {
@@ -100,6 +98,16 @@ export default class MNComp extends Plugin {
                 : subMenu.showAtPosition(item.iconEl.getBoundingClientRect()),
             ),
         );
+    };
+    const onEditorMenu = (menu: Menu, _editor: any, view: MarkdownView) => {
+      const syncData = this.inputListener.readFromInputSync();
+      if (syncData) {
+        populateMenu(menu, view, syncData);
+        return;
+      }
+      void this.inputListener.readFromInput().then((data) => {
+        if (data) populateMenu(menu, view, data);
+      });
     };
     this.registerEvent(this.app.workspace.on("editor-menu", onEditorMenu));
   }

@@ -7,7 +7,6 @@ import {
   UrlToObj,
 } from "@aidenlx/obsidian-bridge";
 import assertNever from "assert-never";
-import type { Clipboard } from "electron";
 import equal from "fast-deep-equal/es6";
 import { EventRef, Events, Notice, Platform, Plugin } from "obsidian";
 import { ObsidianProtocolData } from "obsidian";
@@ -16,10 +15,14 @@ import { OBBRIDGE_MIN_VERSION } from "../misc";
 
 const RECIEVED_FLAG = "<!--MN_LINK_RECIEVED--->";
 
+type DesktopClipboard = {
+  readText: () => string | Promise<string>;
+};
+
 type CbInfo = {
-  /** null when id = 0 */
+  /** 0 when not watching */
   intervalId: number;
-  instance: Clipboard;
+  instance: DesktopClipboard | null;
 };
 type UrlInfo = {
   /** trigger changed event */
@@ -28,6 +31,38 @@ type UrlInfo = {
 };
 const isCbInfo = (info: InputListener["info"]): info is CbInfo =>
   typeof (info as CbInfo).intervalId === "number";
+
+const resolveElectronClipboard = (): DesktopClipboard | null => {
+  try {
+    const electron = require("electron") as {
+      clipboard?: DesktopClipboard;
+      remote?: { clipboard?: DesktopClipboard };
+    };
+    if (typeof electron?.clipboard?.readText === "function") {
+      return electron.clipboard;
+    }
+    if (typeof electron?.remote?.clipboard?.readText === "function") {
+      return electron.remote.clipboard;
+    }
+  } catch (error) {
+    // Electron module unavailable or restricted; try @electron/remote below
+  }
+  try {
+    const nodeRequire = (
+      window as unknown as { require?: (id: string) => unknown }
+    ).require;
+    const remote = nodeRequire?.("@electron/remote") as
+      | { clipboard?: DesktopClipboard }
+      | undefined;
+    if (typeof remote?.clipboard?.readText === "function") {
+      return remote.clipboard;
+    }
+  } catch (error) {
+    // @electron/remote unavailable; fall back to navigator.clipboard
+  }
+  return null;
+};
+
 export default class InputListener extends Events {
   info: CbInfo | UrlInfo;
 
@@ -36,27 +71,23 @@ export default class InputListener extends Events {
     raw: string | ObsidianProtocolData;
     body: ReturnBody | null;
   } | null = null;
-  private init = true;
+  private isInit = true;
+  private desktopCache: { raw: string; body: ReturnBody | null } | null = null;
+  private isPolling = false;
+  private listenersInitialized = false;
 
   /**
    * @param immediate emit event immediately after calling start()
    */
   constructor(
-    plugin: Plugin,
+    private plugin: Plugin,
     public timeInterval = 500,
     public immediate = false,
   ) {
     super();
     plugin.register(this.destroy.bind(this));
     if (Platform.isDesktopApp && !Platform.isMobile) {
-      let electron: typeof Electron;
-      try {
-        electron = require("electron");
-      } catch (error) {
-        new Notice("Failed to load electron dependencies on desktop");
-        throw error;
-      }
-      this.info = { instance: electron.clipboard, intervalId: 0 };
+      this.info = { instance: resolveElectronClipboard(), intervalId: 0 };
     } else {
       this.info = { autoPasteRef: null, paramsCache: null };
       // insert recieved flag to clipboard and save val to cache
@@ -74,6 +105,59 @@ export default class InputListener extends Events {
     }
   }
 
+  init(): void {
+    if (this.listenersInitialized || !isCbInfo(this.info)) return;
+    this.listenersInitialized = true;
+    this.plugin.registerDomEvent(window, "focus", () => {
+      void this.refreshDesktopCache(true);
+    });
+    this.plugin.registerDomEvent(document, "copy", () => {
+      window.setTimeout(() => void this.refreshDesktopCache(false), 50);
+    });
+    this.plugin.registerDomEvent(document, "cut", () => {
+      window.setTimeout(() => void this.refreshDesktopCache(false), 50);
+    });
+    void this.refreshDesktopCache(false);
+  }
+
+  private async readClipboardText(): Promise<string | null> {
+    if (isCbInfo(this.info) && this.info.instance) {
+      try {
+        return await this.info.instance.readText();
+      } catch (error) {
+        // Fall back to Web Clipboard API below
+      }
+    }
+    if (!navigator.clipboard?.readText) return null;
+    try {
+      return await navigator.clipboard.readText();
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "NotAllowedError") {
+        return null;
+      }
+      console.error("Failed to read clipboard text:", error);
+      return null;
+    }
+  }
+
+  private updateDesktopCache(raw: string, silent = false): ReturnBody | null {
+    if (this.desktopCache && this.desktopCache.raw === raw) {
+      return this.desktopCache.body;
+    }
+    const body = this.parse(raw, silent);
+    this.desktopCache = { raw, body };
+    return body;
+  }
+
+  private async refreshDesktopCache(triggerAutoPaste: boolean): Promise<void> {
+    const text = await this.readClipboardText();
+    if (text === null) return;
+    this.updateDesktopCache(text, true);
+    if (triggerAutoPaste && this._watching) {
+      this.tryTriggerChange(text);
+    }
+  }
+
   checkIsMNData(input: ClipboardEvent | string): boolean {
     const text =
       typeof input === "string" ? input : input.clipboardData?.getData("text");
@@ -82,12 +166,63 @@ export default class InputListener extends Events {
     else return !!text && text === RECIEVED_FLAG;
   }
 
+  parseClipboardEvent(evt: ClipboardEvent): ReturnBody | null {
+    const text = evt.clipboardData?.getData("text");
+    if (!text || this.info === undefined) return null;
+    if (isCbInfo(this.info)) {
+      const body = this.parse(text, false);
+      this.desktopCache = { raw: text, body };
+      return body;
+    } else if (text === RECIEVED_FLAG) {
+      if (this.info.paramsCache)
+        return this.parse(this.info.paramsCache, false);
+      new Notice("flag in clipboard, no cache in info");
+      return null;
+    }
+    return null;
+  }
+
+  readFromInputSync(): ReturnBody | null {
+    if (!this.info || !isCbInfo(this.info)) return null;
+    if (this.info.instance) {
+      try {
+        const res = this.info.instance.readText();
+        if (typeof res === "string") {
+          return this.updateDesktopCache(res, true);
+        }
+        if (res && typeof res.then === "function") {
+          void res
+            .then((text) => {
+              if (typeof text === "string") {
+                this.updateDesktopCache(text, true);
+              }
+            })
+            .catch(() => undefined);
+          return this.desktopCache?.body ?? null;
+        }
+      } catch (error) {
+        return this.desktopCache?.body ?? null;
+      }
+    }
+    return this.desktopCache?.body ?? null;
+  }
+
   isDataAvailable(): boolean {
     if (this.info === undefined) {
       console.error("Call InputListener before init");
       return false;
     } else if (isCbInfo(this.info)) {
-      return this.checkIsMNData(this.info.instance.readText());
+      if (this.info.instance) {
+        try {
+          const res = this.info.instance.readText();
+          return typeof res === "string"
+            ? this.checkIsMNData(res)
+            : !!this.desktopCache?.body;
+        } catch (error) {
+          return !!this.desktopCache?.body;
+        }
+      }
+      return !!this.desktopCache?.body;
     } else {
       return !!this.info.paramsCache;
     }
@@ -99,11 +234,16 @@ export default class InputListener extends Events {
       console.error("Call InputListener before init");
       return null;
     } else if (isCbInfo(this.info)) {
-      return this.parse(this.info.instance.readText());
+      const text = await this.readClipboardText();
+      if (!text) return null;
+      const body = this.parse(text, false);
+      this.desktopCache = { raw: text, body };
+      return body;
     } else {
-      const cbText = await navigator.clipboard.readText();
+      const cbText = await this.readClipboardText();
       if (cbText === RECIEVED_FLAG) {
-        if (this.info.paramsCache) return this.parse(this.info.paramsCache);
+        if (this.info.paramsCache)
+          return this.parse(this.info.paramsCache, false);
         else {
           new Notice("flag in clipboard, no cache in info");
           return null;
@@ -114,18 +254,25 @@ export default class InputListener extends Events {
   /**
    * @returns null if invaild
    */
-  private parse(src: string | ObsidianProtocolData): ReturnBody | null {
+  private parse(
+    src: string | ObsidianProtocolData,
+    silent = false,
+  ): ReturnBody | null {
     const result = typeof src === "string" ? JsonToObj(src) : UrlToObj(src);
     if (!result) return null;
     const verCompare = checkVersion(result[0], OBBRIDGE_MIN_VERSION);
     if (verCompare === null) {
-      new Notice(`Unable to compare version: ${result[0]}`);
-      console.error("Unable to compare version in %o", result);
+      if (!silent) {
+        new Notice(`Unable to compare version: ${result[0]}`);
+        console.error("Unable to compare version in %o", result);
+      }
       return null;
     } else if (verCompare < 0) {
-      new Notice(
-        `Please Upgrade Obsidian Bridge to v${OBBRIDGE_MIN_VERSION} or Higher`,
-      );
+      if (!silent) {
+        new Notice(
+          `Please Upgrade Obsidian Bridge to v${OBBRIDGE_MIN_VERSION} or Higher`,
+        );
+      }
       return null;
     } else return result[1];
   }
@@ -162,14 +309,23 @@ export default class InputListener extends Events {
     if (isCbInfo(this.info)) {
       const info = this.info;
       if (info.intervalId !== 0) return;
-      this.init = true;
-      info.intervalId = window.setInterval(
-        () => this.tryTriggerChange(info.instance.readText()),
-        this.timeInterval,
-      );
+      this.isInit = true;
+      info.intervalId = window.setInterval(async () => {
+        if (this.isPolling) return;
+        this.isPolling = true;
+        try {
+          const text = await this.readClipboardText();
+          if (text !== null && this._watching) {
+            this.updateDesktopCache(text, true);
+            this.tryTriggerChange(text);
+          }
+        } finally {
+          this.isPolling = false;
+        }
+      }, this.timeInterval);
     } else {
       this.info.autoPasteRef = this.on("url-recieved", this.tryTriggerChange);
-      this.init = false;
+      this.isInit = false;
     }
   }
 
@@ -228,19 +384,19 @@ export default class InputListener extends Events {
     const result = this.tryUpdateLastValue(raw);
     if (!result) {
       // if clipboard data not saved in lastValue, toggle init false
-      if ((!this.lastValue || !this.lastValue.body) && this.init)
-        this.init = false;
+      if ((!this.lastValue || !this.lastValue.body) && this.isInit)
+        this.isInit = false;
       return;
     }
     const { body, sameData } = result;
     if (
-      !(!this.immediate && this.init) &&
+      !(!this.immediate && this.isInit) &&
       (!this.noMoreSameDataAllowed || !sameData)
     ) {
       this.trigger("changed", body);
       if (!this.noMoreSameDataAllowed) this.noMoreSameDataAllowed = true;
     }
-    if (this.init) this.init = false;
+    if (this.isInit) this.isInit = false;
   };
 
   /**
@@ -255,6 +411,7 @@ export default class InputListener extends Events {
         // this.refs.forEach((ref) => this.offref(ref));
         this.lastValue = null;
         this.noMoreSameDataAllowed = false;
+        this.isPolling = false;
       }
     } else {
       this.info.autoPasteRef && this.offref(this.info.autoPasteRef);
