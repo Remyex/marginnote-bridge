@@ -21,7 +21,6 @@ import icons from "./icons";
 import { setAutoPaste } from "./receivers/autopaste";
 import InputListener from "./receivers/input-handler";
 import setInsertData from "./receivers/insert";
-import setupToSrcTools from "./to-src";
 
 export default class MNComp extends Plugin {
   settings: MNCompSettings = DEFAULT_SETTINGS;
@@ -55,7 +54,6 @@ export default class MNComp extends Plugin {
     // Enable GUI Modification
     if (this.settings.aliasBelowH1)
       this.registerMarkdownPostProcessor(aliasBelowH1(this));
-    setupToSrcTools(this);
 
     // URL Scheme handlers
     this.registerObsidianProtocolHandler("mncomp", (params) => {
