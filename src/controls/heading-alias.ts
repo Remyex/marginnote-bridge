@@ -6,7 +6,7 @@ import {
   parseFrontMatterAliases,
 } from "obsidian";
 
-import MNComp from "../mn-main";
+import MNComp from "../main";
 import { Heading2Inline } from "./utils";
 
 const addAliasEl = <T extends HTMLDivElement>(
@@ -41,7 +41,6 @@ const aliasBelowH1 =
     Heading2Inline(heading);
 
     container.aliases = aliases;
-    // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
     container.updateAliases = function (aliases) {
       if (!aliases) return;
       if (equal(this.aliases, aliases)) return;

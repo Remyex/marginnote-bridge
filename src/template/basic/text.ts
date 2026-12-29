@@ -1,7 +1,7 @@
 import { htmlToText } from "html-to-text";
 import { htmlToMarkdown } from "obsidian";
 
-import MNComp from "../../mn-main";
+import MNComp from "../../main";
 
 export default class Text {
   constructor(

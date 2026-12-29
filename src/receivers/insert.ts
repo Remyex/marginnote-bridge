@@ -1,7 +1,7 @@
 import equal from "fast-deep-equal/es6";
 
 import t from "../lang/helper";
-import MNComp from "../mn-main";
+import MNComp from "../main";
 import { DEFAULT_TPL_NAME } from "../settings";
 import { TplCfgTypes } from "../typings/tpl-cfg";
 
@@ -23,7 +23,7 @@ const setInsertData = (plugin: MNComp): void => {
         evt.preventDefault();
         const body = plugin.inputListener.parseClipboardEvent(evt);
         if (body) {
-          insertToNote(view, { target: body, tplName: DEFAULT_TPL_NAME });
+          void insertToNote(view, { target: body, tplName: DEFAULT_TPL_NAME });
         }
       }
     }),
@@ -33,11 +33,13 @@ const setInsertData = (plugin: MNComp): void => {
   plugin.addCommand({
     id: "mn-insert2doc",
     name: t("cmd.insert2doc"),
-    editorCallback: (_e, view) => insertToNote(view),
+    editorCallback: (_e, view) => {
+      void insertToNote(view);
+    },
   });
   const { templates } = plugin.settings;
   for (const key of Object.keys(templates)) {
-    const type = <TplCfgTypes>key;
+    const type = key as TplCfgTypes;
     for (const [name, cfg] of templates[type].cfgs.entries()) {
       if (!cfg.cmd) continue;
       plugin.addCommand({
@@ -46,8 +48,9 @@ const setInsertData = (plugin: MNComp): void => {
           tplName: name,
           data_type: t(`settings.tpl_cfg.headings.${type}`),
         }),
-        editorCallback: (_e, view) =>
-          insertToNote(view, { target: type, tplName: name }),
+        editorCallback: (_e, view) => {
+          void insertToNote(view, { target: type, tplName: name });
+        },
       });
     }
   }

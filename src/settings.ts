@@ -1,6 +1,6 @@
 import { cloneDeep } from "lodash-es";
 
-import MNComp from "./mn-main";
+import MNComp from "./main";
 import TemplateSettings, {
   ExtParams,
   Templates,
@@ -22,7 +22,6 @@ interface VideoMapInfo {
 }
 
 interface PatchJSON {
-  [key: string]: { src: any; json: any };
   textPostProcess: {
     src: [search: RegExp, replace: string][];
     json: [pattern: string, searchFlags: string, replace: string][];
@@ -75,49 +74,57 @@ export const DEFAULT_SETTINGS: MNCompSettings = {
       { pin: true, indentChar: true, cmd: true },
     ),
   },
-  videoMap: new Map() as any,
+  videoMap: new Map<string, VideoMapInfo>(),
+};
+
+type PatchedJSON<S, J> = S & {
+  toJSON?: {
+    (this: S): J;
+    manual_patch?: true;
+  };
 };
 
 const toJSONPatch = <K extends keyof PatchJSON>(
   obj: PatchJSON[K]["src"],
   key: K,
 ): PatchJSON[K]["src"] => {
-  let input = obj as typeof obj & {
-    toJSON: {
+  const input = obj as PatchedJSON<PatchJSON[K]["src"], PatchJSON[K]["json"]>;
+
+  if (input.toJSON?.manual_patch !== true) {
+    const fn = function (this: PatchJSON[K]["src"]) {
+      return cvtFunc[key].toJSON(this);
+    } as {
       (this: PatchJSON[K]["src"]): PatchJSON[K]["json"];
       manual_patch?: true;
     };
-  };
-
-  if (!input.toJSON || input.toJSON.manual_patch !== true) {
-    input.toJSON = function (this: PatchJSON[K]["src"]) {
-      return cvtFunc[key].toJSON(this);
-    };
-    input.toJSON.manual_patch = true;
+    fn.manual_patch = true;
+    input.toJSON = fn;
   }
 
   return obj;
 };
 
-const cvtFunc: {
+type CvtMap = {
   [K in keyof PatchJSON]: {
     fromJSON: (json: PatchJSON[K]["json"]) => PatchJSON[K]["src"];
     toJSON: (src: PatchJSON[K]["src"]) => PatchJSON[K]["json"];
   };
-} = {
+};
+
+const cvtFunc: CvtMap = {
   textPostProcess: {
     toJSON: (src) =>
-      src.reduce((prev, arr) => {
+      src.reduce<PatchJSON["textPostProcess"]["json"]>((prev, arr) => {
         const [regex, replace] = arr;
         prev.push([regex.source, regex.flags, replace]);
         return prev;
-      }, [] as PatchJSON["textPostProcess"]["json"]),
+      }, []),
     fromJSON: (json) =>
-      json.reduce((prev, arr) => {
+      json.reduce<PatchJSON["textPostProcess"]["src"]>((prev, arr) => {
         const [pattern, searchFlags, replace] = arr;
         prev.push([new RegExp(pattern, searchFlags), replace]);
         return prev;
-      }, [] as PatchJSON["textPostProcess"]["src"]),
+      }, []),
   },
   videoMap: {
     toJSON: (src) => Object.fromEntries(src),
@@ -125,71 +132,91 @@ const cvtFunc: {
   },
   templates: {
     toJSON: (src) => {
-      let newObj = cloneDeep(src) as typeof src;
-      for (const t of Object.keys(src)) {
-        const cfgType = t as keyof typeof src;
-        for (const k of Object.keys(src[cfgType])) {
-          const entry = src[cfgType],
-            key = k as keyof typeof entry;
-          if (key === "cfgs") {
-            newObj[cfgType].cfgs = Object.fromEntries(src[cfgType].cfgs);
-          }
-        }
+      const result: Record<string, { cfgs: Record<string, unknown> }> = {};
+      for (const cfgType of Object.keys(src) as TplCfgTypes[]) {
+        const entry = src[cfgType];
+        result[cfgType] = {
+          ...cloneDeep(entry),
+          cfgs: Object.fromEntries(entry.cfgs) as Record<string, unknown>,
+        };
       }
-      return newObj as any;
+      return result as unknown as TemplateSettings["json"];
     },
     fromJSON: (json) => {
-      for (const t of Object.keys(json)) {
-        const cfgType = t as keyof typeof json;
-        if (!DEFAULT_SETTINGS.templates[cfgType]) {
-          console.log(
+      const record = json as unknown as Record<
+        string,
+        { cfgs: Record<string, unknown> }
+      >;
+      const result: Record<string, { cfgs: Map<string, unknown> }> = {};
+      for (const cfgType of Object.keys(record)) {
+        if (!(cfgType in DEFAULT_SETTINGS.templates)) {
+          console.warn(
             "Unexpected template config type %s found, skipping",
             cfgType,
           );
-          delete json[cfgType];
           continue;
         }
-        for (const k of Object.keys(json[cfgType])) {
-          const entry = json[cfgType],
-            key = k as keyof typeof entry;
-          if (key === "cfgs") {
-            const map = new Map(Object.entries(json[cfgType].cfgs)),
-              { templates } = DEFAULT_SETTINGS,
-              defaultTpl = templates[cfgType].cfgs.get(DEFAULT_TPL_NAME);
+        const typedKey = cfgType as TplCfgTypes;
+        const rawEntry = record[cfgType];
+        if (!rawEntry?.cfgs) continue;
+        const map = new Map<string, unknown>(Object.entries(rawEntry.cfgs));
+        const defaultTpl =
+          DEFAULT_SETTINGS.templates[typedKey].cfgs.get(DEFAULT_TPL_NAME);
 
-            map.forEach((val, key) => {
-              map.set(key, { ...defaultTpl, ...(val as any) });
-            });
-            // Add default template to json if not specified in config file
-            if (!map.has(DEFAULT_TPL_NAME)) {
-              map.set(DEFAULT_TPL_NAME, defaultTpl);
-            }
-            json[cfgType].cfgs = map as any;
-          }
+        map.forEach((val, key) => {
+          map.set(key, {
+            ...defaultTpl,
+            ...(typeof val === "object" && val !== null ? val : {}),
+          });
+        });
+        // Add default template to json if not specified in config file
+        if (!map.has(DEFAULT_TPL_NAME) && defaultTpl) {
+          map.set(DEFAULT_TPL_NAME, defaultTpl);
         }
+        result[cfgType] = { ...rawEntry, cfgs: map };
       }
-      return json as any;
+      return result as unknown as TemplateSettings["src"];
     },
   },
 };
 
 export async function loadSettings(this: MNComp) {
-  let json = await this.loadData();
-  if (json) {
-    for (const k in cvtFunc) {
-      const key = k as keyof typeof cvtFunc,
-        { fromJSON } = cvtFunc[key];
-      if (json[key]) json[key] = fromJSON(json[key]);
+  const raw = (await this.loadData()) as Partial<
+    Record<keyof MNCompSettings, unknown>
+  > | null;
+  if (raw) {
+    if (raw.textPostProcess) {
+      raw.textPostProcess = cvtFunc.textPostProcess.fromJSON(
+        raw.textPostProcess as PatchJSON["textPostProcess"]["json"],
+      );
     }
+    if (raw.videoMap) {
+      raw.videoMap = cvtFunc.videoMap.fromJSON(
+        raw.videoMap as PatchJSON["videoMap"]["json"],
+      );
+    }
+    if (raw.templates) {
+      raw.templates = cvtFunc.templates.fromJSON(
+        raw.templates as PatchJSON["templates"]["json"],
+      );
+    }
+    this.settings = {
+      ...this.settings,
+      ...(raw as Partial<MNCompSettings>),
+    };
   }
-  this.settings = { ...this.settings, ...json };
 }
 
 export async function saveSettings(this: MNComp) {
-  let src = this.settings;
-  for (const k in cvtFunc) {
-    const key = k as keyof typeof cvtFunc;
-    if (src[key]) src[key] = toJSONPatch(src[key], key);
+  const src = this.settings;
+  if (src.textPostProcess) {
+    src.textPostProcess = toJSONPatch(src.textPostProcess, "textPostProcess");
+  }
+  if (src.videoMap) {
+    src.videoMap = toJSONPatch(src.videoMap, "videoMap");
+  }
+  if (src.templates) {
+    src.templates = toJSONPatch(src.templates, "templates");
   }
   await this.saveData(this.settings);
 }

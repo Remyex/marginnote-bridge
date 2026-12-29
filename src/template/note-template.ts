@@ -3,13 +3,14 @@ import {
   excerptPic,
   excerptPic_video,
   linkComment_pic,
+  noteComment,
 } from "@alx-plugins/marginnote";
 import assertNever from "assert-never";
 import replaceAsync from "string-replace-async";
 
 import AddNewVideo from "../handlers/add-new-video";
 import { AddForEachProp, getBookFromMap, NonTypeProps, toPage } from "../misc";
-import MNComp from "../mn-main";
+import MNComp from "../main";
 import Comment from "./basic/comment";
 import Excerpt from "./basic/excerpt";
 import Link from "./basic/link";
@@ -60,7 +61,9 @@ export const NoteViewKeys = {
     Excerpt: null,
     Link: null,
   }),
-  comment: getViewKeys<keyof NonTypeProps<Comment, Function | boolean>>({
+  comment: getViewKeys<
+    keyof NonTypeProps<Comment, ((...args: never[]) => unknown) | boolean>
+  >({
     Process: null,
     Text: null,
     Media: null,
@@ -104,11 +107,11 @@ export default class NoteTemplate extends Template<"note"> {
     );
   }
   private getComments(body: ReturnBody_Note): CommentRec[] | undefined {
-    const { mediaMap, linkedNotes } = body,
-      { comments } = body.data;
-    if (!comments || !Array.isArray(comments) || comments.length === 0)
+    const { mediaMap, linkedNotes } = body;
+    const rawComments = body.data.comments as noteComment[] | undefined;
+    if (!rawComments || !Array.isArray(rawComments) || rawComments.length === 0)
       return undefined;
-    return comments.map<CommentRec>((c) => {
+    return rawComments.map<CommentRec>((c) => {
       switch (c.type) {
         case "TextNote": // LinkedNote (mnUrl in c.text) or comment
           return c.text?.startsWith("marginnote4app")
@@ -117,7 +120,7 @@ export default class NoteTemplate extends Template<"note"> {
         case "HtmlNote": // if with noteid: from merged note
           return new Comment(this.getText(c.html, true), c.noteid);
         case "PaintNote": {
-          let placeholder = undefined;
+          let placeholder: string | undefined = undefined;
           if (c.paint) placeholder = getPlaceholder("pic", c.paint);
           else if (c.strokes) placeholder = "%% Some handwrittings %%";
 
@@ -154,7 +157,7 @@ export default class NoteTemplate extends Template<"note"> {
     note: Note,
     bookMap: Record<string, Book>,
     mediaMap: Record<string, string>,
-    refCallback?: (refSource: string) => any,
+    refCallback?: (refSource: string) => unknown,
   ): Omit<BodyRec, "Comments"> {
     const Page = toPage(note),
       { noteTitle, createDate, modifiedDate, docMd5: DocMd5, noteId } = note,
@@ -179,7 +182,7 @@ export default class NoteTemplate extends Template<"note"> {
   prerender(
     body: ReturnBody_Note,
     tplName: string,
-    refCallback?: (refSource: string) => any,
+    refCallback?: (refSource: string) => unknown,
   ): string {
     const templates = this.getTemplate(tplName);
 
@@ -259,14 +262,20 @@ export default class NoteTemplate extends Template<"note"> {
       };
 
     return replaceAsync(rendered, PHRegex, async (_match, type, paramStr) => {
-      let data: string;
+      let data: string | undefined;
       if (typeof type === "string" && typeof paramStr === "string") {
         const params = paramStr.split("|");
-        if (type === "pic" && params.length === 1) {
-          const [picMd5] = params;
+        if (type === "pic" && params.length === 1 && params[0] !== undefined) {
+          const picMd5 = params[0];
           if ((data = mediaMap[picMd5]))
             return (await getPicLink(picMd5, data)) ?? _match;
-        } else if (type === "video" && params.length === 3) {
+        } else if (
+          type === "video" &&
+          params.length === 3 &&
+          params[0] !== undefined &&
+          params[1] !== undefined &&
+          params[2] !== undefined
+        ) {
           const [videoMd5, hash, SnapshotMd5] = params,
             srcName =
               getBookFromMap(videoMd5, bookMap).docTitle ?? "Unknown Video",
@@ -306,7 +315,7 @@ const getPlaceholder = (
 export const getTitleAliases = (
   raw: string,
 ): [title: string, aliases: string[]] => {
-  const [title, ...aliases] = raw.split(/[;；]/);
+  const [title = "", ...aliases] = raw.split(/[;；]/);
   return [title, aliases];
 };
 const getTitleAliasesProps = (
@@ -325,15 +334,14 @@ const getTitleAliasesProps = (
     };
 };
 
-const getAttName = (id: string | undefined): string => {
-  const date = "YYYYMMDDHHmmss";
-  return id ?? "MarginNote " + window.moment().format(date);
-};
-
 const videoPosToSec = (pos: string | undefined): number | undefined => {
   if (!pos || typeof pos !== "string") return undefined;
-  const [mark, totalStr, propStr, ...others] = pos.split("|"),
-    total = +totalStr,
+  const [mark, totalStr, propStr, ...others] = pos.split("|");
+  if (!totalStr || !propStr) {
+    console.error("invalid MNVIDEO time: ", pos);
+    return undefined;
+  }
+  const total = +totalStr,
     prop = +propStr;
   if (
     mark === "MN3VIDEO" &&

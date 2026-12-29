@@ -1,7 +1,7 @@
 import { ReturnBody_Sel } from "@aidenlx/obsidian-bridge";
 
 import { AddForEachProp } from "../misc";
-import MNComp from "../mn-main";
+import MNComp from "../main";
 import Text from "./basic/text";
 import Template, { getViewKeys, PHValMap } from "./template";
 

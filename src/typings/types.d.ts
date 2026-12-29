@@ -1,3 +1,4 @@
+import { TFile } from "obsidian";
 import "obsidian";
 
 import { i18n } from "i18next";
@@ -13,7 +14,7 @@ declare module "obsidian" {
     ): Promise<string | null>;
     getConfig(key: "useTab"): boolean;
     getConfig(key: "tabSize"): number;
-    getConfig(key: string): any;
+    getConfig(key: string): unknown;
   }
   interface Menu {
     select(index: number): void;

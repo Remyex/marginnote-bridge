@@ -9,7 +9,7 @@ export default class Link {
        *  string: use given */
       label?: boolean | string;
     },
-    private refCallback?: (refSource: string) => any,
+    private refCallback?: (refSource: string) => unknown,
   ) {
     if (typeof mnUrl !== "string") mnUrl.linkTo = mnUrl.linkTo ?? "note";
     this._mnUrl = mnUrl as Link["_mnUrl"];
@@ -25,10 +25,17 @@ export default class Link {
        *  string: use given */
       label?: boolean | string;
     },
-    refCallback?: (refSource: string) => any,
+    refCallback?: (refSource: string) => unknown,
   ): Link | undefined {
-    return typeof urlOrInfo === "string" || urlOrInfo.id
-      ? new Link(urlOrInfo as any, config, refCallback)
+    if (typeof urlOrInfo === "string") {
+      return new Link(urlOrInfo, config, refCallback);
+    }
+    return urlOrInfo.id
+      ? new Link(
+          { id: urlOrInfo.id, linkTo: urlOrInfo.linkTo },
+          config,
+          refCallback,
+        )
       : undefined;
   }
 

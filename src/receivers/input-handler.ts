@@ -33,8 +33,12 @@ const isCbInfo = (info: InputListener["info"]): info is CbInfo =>
   typeof (info as CbInfo).intervalId === "number";
 
 const resolveElectronClipboard = (): DesktopClipboard | null => {
+  const nodeRequire = (
+    window as unknown as { require?: (id: string) => unknown }
+  ).require;
+  if (typeof nodeRequire !== "function") return null;
   try {
-    const electron = require("electron") as {
+    const electron = nodeRequire("electron") as {
       clipboard?: DesktopClipboard;
       remote?: { clipboard?: DesktopClipboard };
     };
@@ -44,20 +48,17 @@ const resolveElectronClipboard = (): DesktopClipboard | null => {
     if (typeof electron?.remote?.clipboard?.readText === "function") {
       return electron.remote.clipboard;
     }
-  } catch (error) {
+  } catch {
     // Electron module unavailable or restricted; try @electron/remote below
   }
   try {
-    const nodeRequire = (
-      window as unknown as { require?: (id: string) => unknown }
-    ).require;
-    const remote = nodeRequire?.("@electron/remote") as
+    const remote = nodeRequire("@electron/remote") as
       | { clipboard?: DesktopClipboard }
       | undefined;
     if (typeof remote?.clipboard?.readText === "function") {
       return remote.clipboard;
     }
-  } catch (error) {
+  } catch {
     // @electron/remote unavailable; fall back to navigator.clipboard
   }
   return null;
@@ -99,7 +100,7 @@ export default class InputListener extends Events {
           );
         else {
           this.info.paramsCache = params;
-          navigator.clipboard.writeText(RECIEVED_FLAG);
+          void navigator.clipboard.writeText(RECIEVED_FLAG);
         }
       });
     }
@@ -124,7 +125,7 @@ export default class InputListener extends Events {
     if (isCbInfo(this.info) && this.info.instance) {
       try {
         return await this.info.instance.readText();
-      } catch (error) {
+      } catch {
         // Fall back to Web Clipboard API below
       }
     }
@@ -190,17 +191,15 @@ export default class InputListener extends Events {
         if (typeof res === "string") {
           return this.updateDesktopCache(res, true);
         }
-        if (res && typeof res.then === "function") {
-          void res
-            .then((text) => {
-              if (typeof text === "string") {
-                this.updateDesktopCache(text, true);
-              }
-            })
-            .catch(() => undefined);
-          return this.desktopCache?.body ?? null;
-        }
-      } catch (error) {
+        void res
+          .then((text) => {
+            if (typeof text === "string") {
+              this.updateDesktopCache(text, true);
+            }
+          })
+          .catch(() => undefined);
+        return this.desktopCache?.body ?? null;
+      } catch {
         return this.desktopCache?.body ?? null;
       }
     }
@@ -218,7 +217,7 @@ export default class InputListener extends Events {
           return typeof res === "string"
             ? this.checkIsMNData(res)
             : !!this.desktopCache?.body;
-        } catch (error) {
+        } catch {
           return !!this.desktopCache?.body;
         }
       }
@@ -291,13 +290,13 @@ export default class InputListener extends Events {
     callback: (params: ObsidianProtocolData) => void,
   ): EventRef;
   on(name: "changed", callback: (data: ReturnBody) => void): EventRef;
-  on(name: string, callback: (...data: any) => any, ctx?: any): EventRef {
+  on(name: string, callback: (...data: any[]) => any, ctx?: any): EventRef {
     return super.on(name, callback, ctx);
   }
   trigger(name: "url-recieved", params: ObsidianProtocolData): void;
   trigger(name: "changed", data: ReturnBody): void;
-  trigger(name: string, ...data: any[]): void {
-    if (name !== "url-recieved" || isDataFromMN(data[0]))
+  trigger(name: string, ...data: unknown[]): void {
+    if (name !== "url-recieved" || isDataFromMN(data[0] as ObsidianProtocolData))
       super.trigger(name, ...data);
   }
 
@@ -310,18 +309,20 @@ export default class InputListener extends Events {
       const info = this.info;
       if (info.intervalId !== 0) return;
       this.isInit = true;
-      info.intervalId = window.setInterval(async () => {
+      info.intervalId = window.setInterval(() => {
         if (this.isPolling) return;
         this.isPolling = true;
-        try {
-          const text = await this.readClipboardText();
-          if (text !== null && this._watching) {
-            this.updateDesktopCache(text, true);
-            this.tryTriggerChange(text);
+        void (async () => {
+          try {
+            const text = await this.readClipboardText();
+            if (text !== null && this._watching) {
+              this.updateDesktopCache(text, true);
+              this.tryTriggerChange(text);
+            }
+          } finally {
+            this.isPolling = false;
           }
-        } finally {
-          this.isPolling = false;
-        }
+        })();
       }, this.timeInterval);
     } else {
       this.info.autoPasteRef = this.on("url-recieved", this.tryTriggerChange);
@@ -345,7 +346,7 @@ export default class InputListener extends Events {
       sameData = false,
     ): { body: NonNullable<T>; sameData: boolean } | null => {
       this.lastValue = { raw, body };
-      return body ? { body: body as any, sameData } : null;
+      return body ? { body, sameData } : null;
     };
     const saveRaw = () => ((this.lastValue = { raw, body: null }), null);
 
@@ -406,7 +407,7 @@ export default class InputListener extends Events {
     this._watching = false;
     if (isCbInfo(this.info)) {
       if (this.info.intervalId !== undefined) {
-        clearInterval(this.info.intervalId);
+        window.clearInterval(this.info.intervalId);
         this.info.intervalId = 0;
         // this.refs.forEach((ref) => this.offref(ref));
         this.lastValue = null;

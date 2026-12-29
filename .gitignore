@@ -1,19 +1,23 @@
+# vscode
+.vscode
+
 # Intellij
 *.iml
 .idea
 
 # npm
 node_modules
-package-lock.json
 
-# build
+# Don't include compiled build outputs in the repo.
+# They should be uploaded to GitHub releases instead.
 main.js
-*.js.map
-/build/*
-!build/.hotreload
+styles.css
 
-# saved config
+# Exclude sourcemaps
+*.map
+
+# obsidian
 data.json
 
-# macOS
+# Exclude macOS Finder (System Explorer) View States
 .DS_Store

@@ -1,5 +1,5 @@
 import srcButton from "./controls/heading-src";
-import MNComp from "./mn-main";
+import MNComp from "./main";
 import addSrcCommand from "./to-source/src-cmd";
 
 const setupToSrcTools = (plugin: MNComp) => {

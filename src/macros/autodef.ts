@@ -11,18 +11,19 @@ const ExtractDef = (raw: string): string[] => {
   raw = raw.replace(/[.?!+·"。，？！—“”:：；;'<>]/g, "");
 
   return raw
-    .split(/[,、()（）\/【】「」《》«»]+|或者?|[简又也]?称(之?为)?/g)
+    .split(/[,、()（）/【】「」《》«»]+|或者?|[简又也]?称(之?为)?/g)
     .filter((e) => e);
 };
 
 import assertNever from "assert-never";
-import { Editor, MarkdownView } from "obsidian";
+import { Editor, MarkdownFileInfo, MarkdownView } from "obsidian";
 
 import { addToFrontmatter } from "../handlers/frontmatter";
-import MNComp from "../mn-main";
+import MNComp from "../main";
 
 const SelToAilas =
-  (plugin: MNComp) => async (editor: Editor, view: MarkdownView) => {
+  (plugin: MNComp) =>
+  async (editor: Editor, view: MarkdownView | MarkdownFileInfo) => {
     const FromSelection = () => {
         const sel = editor.getSelection();
         return sel ? sel : null;
@@ -49,7 +50,7 @@ const SelToAilas =
     if (!text) return;
     addToFrontmatter(
       "aliases",
-      ExtractDef(text).filter((str) => str !== view.file.basename),
+      ExtractDef(text).filter((str) => str !== view.file?.basename),
       editor,
     );
     editor.replaceSelection("");

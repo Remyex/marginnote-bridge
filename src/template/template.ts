@@ -3,7 +3,7 @@ import { decode } from "base64-arraybuffer";
 import Mustache from "mustache";
 import { MarkdownView, TFile } from "obsidian";
 
-import MNComp from "../mn-main";
+import MNComp from "../main";
 import { TplCfgRec, TplCfgTypes } from "../typings/tpl-cfg";
 import Text from "./basic/text";
 
@@ -58,13 +58,13 @@ export default abstract class Template<T extends TplCfgTypes> {
   protected getFileLink(
     file: TFile,
     embed: boolean,
-    subpath?: string | undefined,
-    alias?: string | undefined,
+    subpath?: string,
+    alias?: string,
     sourcePath?: string,
   ): string {
     if (!sourcePath)
       sourcePath =
-        this.workspace.getActiveViewOfType(MarkdownView)?.file.path ?? "";
+        this.workspace.getActiveViewOfType(MarkdownView)?.file?.path ?? "";
     let link = this.fileManager.generateMarkdownLink(
       file,
       sourcePath,

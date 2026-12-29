@@ -9,7 +9,8 @@ const srcButton =
   (app: App) =>
   (el: HTMLElement, ctx: MarkdownPostProcessorContext): void => {
     const heading = el.querySelector("h1");
-    if (!heading || !ctx.frontmatter?.sources) return;
+    const frontmatter = ctx.frontmatter as Record<string, unknown> | undefined;
+    if (!heading || !frontmatter?.sources) return;
     const button = createDiv(
       {
         cls: "heading-src",
@@ -18,12 +19,10 @@ const srcButton =
       (el) => {
         setIcon(el, "link");
         el.onClickEvent((evt) => {
+          const rect = (evt.target as HTMLElement).getBoundingClientRect();
           getSrcMenu(
             app.metadataCache.getCache(ctx.sourcePath)?.frontmatter?.sources,
-            app,
-          )?.showAtPosition(
-            (evt.target as HTMLElement).getBoundingClientRect(),
-          );
+          )?.showAtPosition({ x: rect.left, y: rect.bottom });
         });
       },
     );

@@ -3,7 +3,7 @@ import "./rec-indicator.less";
 import { Notice, Platform } from "obsidian";
 
 import t from "../lang/helper";
-import MNComp from "../mn-main";
+import MNComp from "../main";
 
 export const setAutoPaste = (plugin: MNComp) => {
   const onToggleAutoPaste = (setTo: boolean) => {
@@ -41,7 +41,7 @@ export const setAutoPaste = (plugin: MNComp) => {
     const isFiltered = () =>
       !!(plugin.settings.autopasteOnlyNote && body.type !== "note");
     if (!isFiltered())
-      plugin.mnHandler.insertToNote(undefined, {
+      void plugin.mnHandler.insertToNote(undefined, {
         target: body,
         tplName: "default",
       });

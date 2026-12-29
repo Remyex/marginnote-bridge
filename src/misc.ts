@@ -46,7 +46,8 @@ export const findLast = <T>(
   if (!array) return null;
   let l = array.length;
   while (l--) {
-    if (predicate(array[l], l, array)) return array[l];
+    const item = array[l];
+    if (item !== undefined && predicate(item, l, array)) return item;
   }
   return null;
 };

@@ -22,8 +22,8 @@ interface TypeTplParamsMap {
 export type TplValue = string;
 
 interface TypeExtParamsMap {
-  sel: {};
-  note: {};
+  sel: Record<never, never>;
+  note: Record<never, never>;
   toc: {
     /** true: use tab/space based on setting, false: no indent */
     indentChar: string | true;

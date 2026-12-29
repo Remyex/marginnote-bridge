@@ -1,7 +1,7 @@
 import { FuzzyMatch, FuzzySuggestModal, Notice, TFile } from "obsidian";
 import Url from "url-parse";
 
-import MNComp from "../mn-main";
+import MNComp from "../main";
 
 const exts = ["mp4", "ogv", "webm"],
   protocals = ["http", "https", "file"],
@@ -36,7 +36,7 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
         return null;
       }
     } else
-      return this.open().then(async (val) => {
+      return this.openWithResult().then(async (val) => {
         // save to videoMap
         if (val) {
           this.videoMap.set(this.md5, {
@@ -53,7 +53,7 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
 
   resolve: ((value: promiseVal | PromiseLike<promiseVal>) => void) | null =
     null;
-  open(): Promise<promiseVal> {
+  openWithResult(): Promise<promiseVal> {
     super.open();
     return new Promise((resolve) => {
       this.resolve = resolve;
@@ -64,7 +64,8 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
     evt: MouseEvent | KeyboardEvent,
   ): void {
     if (this.resolve) this.resolve(value?.item ?? this.inputEl.value);
-    super.selectSuggestion(value as any, evt);
+    if (value) super.selectSuggestion(value, evt);
+    else this.close();
   }
   onClose() {
     if (this.resolve) this.resolve(null);
@@ -123,9 +124,15 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
     }
   }
   onNoSuggestion() {
-    // @ts-ignore
-    this.chooser.setSuggestions([null]);
-    // @ts-ignore
-    this.chooser.addMessage(this.emptyStateText);
+    const chooser = (
+      this as unknown as {
+        chooser?: {
+          setSuggestions: (items: (FuzzyMatch<TFile> | null)[]) => void;
+          addMessage: (msg: string) => void;
+        };
+      }
+    ).chooser;
+    chooser?.setSuggestions([null]);
+    chooser?.addMessage(this.emptyStateText);
   }
 }

@@ -1,8 +1,8 @@
-import "icon.less";
+import "./icon.less";
 
-import mnFill from "assets/mn-fill.svg";
-import mnFillColor from "assets/mn-fill-color.svg";
-import mnOutline from "assets/mn-outline.svg";
+import mnFill from "../assets/mn-fill.svg";
+import mnFillColor from "../assets/mn-fill-color.svg";
+import mnOutline from "../assets/mn-outline.svg";
 import type { addIcon } from "obsidian";
 
 const NO_SVG_TAG = /<\/?svg([^>])*>/gm;

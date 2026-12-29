@@ -21,12 +21,18 @@ const CamelKeyToDash = (items: QueryObj) => {
   const entries = items.entries(),
     convertIterator: typeof entries = {
       next: () => {
-        let result = entries.next();
-        if (result.value && typeof result.value[0] === "string")
-          result.value[0] = (result.value[0] as string).replace(
+        const result = entries.next();
+        if (!result.done) {
+          const [key, val] = result.value;
+          const dashed = key.replace(
             /[A-Z]/g,
-            (m, offset) => (offset === 0 ? "" : "-") + m.toLowerCase(),
+            (m, offset: number) => (offset === 0 ? "" : "-") + m.toLowerCase(),
           );
+          return {
+            done: false,
+            value: [dashed, val] as [keyof QueryObjRaw, typeof val],
+          };
+        }
         return result;
       },
       [Symbol.iterator]: function () {

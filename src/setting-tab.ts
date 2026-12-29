@@ -1,4 +1,4 @@
-import "setting-tab.less";
+import "./setting-tab.less";
 
 import assertNever from "assert-never";
 import { cloneDeep } from "lodash-es";
@@ -14,7 +14,7 @@ import {
 
 import t from "./lang/helper";
 import { filterKeyWithType, strToFragment } from "./misc";
-import MNComp from "./mn-main";
+import MNComp from "./main";
 import { DEFAULT_SETTINGS } from "./settings";
 import { NoteViewKeys } from "./template/note-template";
 import { SelViewKeys } from "./template/sel-template";
@@ -41,9 +41,9 @@ export class MNCompSettingTab extends PluginSettingTab {
   }
 
   general() {
-    this.containerEl.createEl("h2", {
-      text: t("settings.general.heading"),
-    });
+    new Setting(this.containerEl)
+      .setName(t("settings.general.heading"))
+      .setHeading();
     this.dateFormat();
     this.autoPaste();
     this.aliasBelowH1();
@@ -100,9 +100,9 @@ export class MNCompSettingTab extends PluginSettingTab {
   templates() {
     const { containerEl } = this;
 
-    const tplHeading = containerEl.createEl("h2", {
-      text: t("settings.tpl_cfg.heading"),
-    });
+    const tplHeading = new Setting(containerEl)
+      .setName(t("settings.tpl_cfg.heading"))
+      .setHeading().settingEl;
 
     const types = ["sel", "note", "toc"] as const,
       anchors = types.map((t) => {
@@ -135,20 +135,22 @@ export class MNCompSettingTab extends PluginSettingTab {
 
     // Heading
     new Setting(sectionEl)
+      .setName(heading)
+      .setHeading()
       .addButton((b) =>
         // add new button
         b
           .setIcon("plus-with-circle")
           .setTooltip(t("settings.tpl_cfg.tooltips.add_new"))
           .onClick(async () => {
-            const name = Date.now().toString(),
-              cfg = cloneDeep(defaultVal) as any;
-            nameTplMap.set(name, cfg);
+            const name = Date.now().toString();
+            if (!defaultVal) return;
+            const cfg = cloneDeep(defaultVal);
+            (nameTplMap as Map<string, TplCfgRecs>).set(name, cfg);
             render(cfg, name).scrollIntoView();
             await this.plugin.saveSettings();
           }),
-      )
-      .then((s) => s.nameEl.createEl("h3", { text: heading }));
+      );
 
     // Template Configs
     const render = (cfg: TplCfgRecs, name: string): HTMLElement => {
@@ -216,7 +218,7 @@ export class MNCompSettingTab extends PluginSettingTab {
                   const value = (ev.target as HTMLInputElement).value;
                   nameTplMap.delete(name);
                   elNameMap.set(entryEl, value);
-                  nameTplMap.set(value, cfg as any);
+                  (nameTplMap as Map<string, TplCfgRecs>).set(value, cfg);
                   await this.plugin.saveSettings();
                 };
                 el.value = name;
@@ -229,26 +231,42 @@ export class MNCompSettingTab extends PluginSettingTab {
         },
       );
 
-      let toggleKeys = [] as filterKeyWithType<typeof cfg, boolean>[];
+      const toggleKeys = [] as filterKeyWithType<typeof cfg, boolean>[];
       for (const [cfgK, cfgVal] of Object.entries(cfg)) {
         const cfgKey = cfgK as keyof typeof cfg;
         if (cfgKey === "templates") {
           switch (type) {
             case "sel":
-              setTemplates(cfgVal, entryEl, this, setSel);
+              setTemplates(
+                cfgVal as Templates<"sel">,
+                entryEl,
+                this,
+                setSel,
+              );
               break;
             case "note":
-              setTemplates(cfgVal, entryEl, this, setNote);
+              setTemplates(
+                cfgVal as Templates<"note">,
+                entryEl,
+                this,
+                setNote,
+              );
               break;
             case "toc":
-              setTemplates(cfgVal, entryEl, this, setToc);
+              setTemplates(
+                cfgVal as Templates<"toc">,
+                entryEl,
+                this,
+                setToc,
+              );
               break;
             default:
               assertNever(type);
           }
         } else if ((cfgKey as keyof TplCfgRec<"toc">) === "indentChar") {
           const cfgToc = cfg as TplCfgRec<"toc">,
-            keyToc = cfgKey as "indentChar";
+            keyToc = cfgKey as "indentChar",
+            indentVal = cfgVal as string | true;
 
           let input: null | TextComponent = null;
           new Setting(entryEl)
@@ -260,15 +278,15 @@ export class MNCompSettingTab extends PluginSettingTab {
                 await this.plugin.saveSettings();
               };
               input = text
-                .setValue(cfgVal)
+                .setValue(indentVal === true ? "" : indentVal)
                 .onChange(debounce(onChange, 500, true))
-                .setDisabled(cfgVal === true);
-              text.inputEl.hidden = cfgVal === true;
+                .setDisabled(indentVal === true);
+              text.inputEl.hidden = indentVal === true;
               text.inputEl.size = 4;
               text.inputEl.addClass("indent-char");
             })
             .addToggle((toggle) =>
-              toggle.setValue(cfgVal === true).onChange(async (val) => {
+              toggle.setValue(indentVal === true).onChange(async (val) => {
                 cfgToc[keyToc] = val ? true : "";
                 if (input) {
                   input.setDisabled(val);
@@ -278,7 +296,7 @@ export class MNCompSettingTab extends PluginSettingTab {
               }),
             );
         } else if (typeof cfgVal === "boolean") {
-          toggleKeys.push(cfgK);
+          toggleKeys.push(cfgK as filterKeyWithType<typeof cfg, boolean>);
         } else {
           console.error(
             "Unable to render template extra param %s: %o",
@@ -301,7 +319,9 @@ export class MNCompSettingTab extends PluginSettingTab {
         });
       return entryEl;
     };
-    nameTplMap.forEach(render as any);
+    (nameTplMap as Map<string, TplCfgRecs>).forEach((cfg, name) =>
+      render(cfg, name),
+    );
     return [sectionEl.id, heading];
   }
 }

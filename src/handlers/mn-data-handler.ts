@@ -1,12 +1,12 @@
 import { ReturnBody, ReturnBody_Note } from "@aidenlx/obsidian-bridge";
 import assertNever from "assert-never";
 import equal from "fast-deep-equal/es6";
-import { EditorPosition, Loc, MarkdownView, Notice } from "obsidian";
+import { EditorPosition, MarkdownFileInfo, MarkdownView, Notice } from "obsidian";
 
 import { FindLine, InsertToCursor } from "../cm-tools";
 import t from "../lang/helper";
 import { toPage } from "../misc";
-import MNComp from "../mn-main";
+import MNComp from "../main";
 import { DEFAULT_TPL_NAME } from "../settings";
 import Link from "../template/basic/link";
 import NoteTemplate, { getTitleAliases } from "../template/note-template";
@@ -146,23 +146,11 @@ export default class MNDataHandler {
     else throw new MNDataHandlerErr(ErrType.NoMNData);
   }
 
-  private refCallback = (view: MarkdownView) => (refSource: string) => {
-    const { editor, file } = view,
-      // cache = this.metadataCache.getFileCache(file),
-      cursor = editor.getCursor();
-    let def;
-    if (
-      false
-      /* cache &&
-      (def = findLast(cache.sections, (v) => v.type === "definition"))*/
-    ) {
-      // TODO
-      const { start, end } = def.position,
-        cvt = (a: Loc): EditorPosition => ({ line: a.line, ch: a.col }),
-        from = cvt(start),
-        to = cvt(end);
-      editor.replaceRange("", from, to);
-    } else {
+  private refCallback =
+    (view: MarkdownView | MarkdownFileInfo) => (refSource: string) => {
+      const editor = view.editor;
+      if (!editor) return;
+      const cursor = editor.getCursor();
       // insert to last line
       const last = editor.lastLine(),
         toInsert = Link.getToInsertLast(
@@ -173,10 +161,9 @@ export default class MNDataHandler {
           refSource,
         );
       editor.replaceRange(toInsert, { line: last, ch: Infinity });
-    }
-    // resume cursor
-    if (!equal(cursor, editor.getCursor())) editor.setCursor(cursor);
-  };
+      // resume cursor
+      if (!equal(cursor, editor.getCursor())) editor.setCursor(cursor);
+    };
 
   async previewWith(
     type: TplCfgTypes,
@@ -207,7 +194,7 @@ export default class MNDataHandler {
     }
   }
   async insertToNote(
-    view?: MarkdownView,
+    view?: MarkdownView | MarkdownFileInfo,
     data?: {
       target: TplCfgTypes | ReturnBody;
       tplName: string;
@@ -221,6 +208,8 @@ export default class MNDataHandler {
         if (val) view = val;
         else throw new MNDataHandlerErr(ErrType.NoMDView);
       }
+      const editor = view.editor;
+      if (!editor) throw new MNDataHandlerErr(ErrType.NoMDView);
       const refCallback = refSourceToBottom
         ? this.refCallback(view)
         : undefined;
@@ -253,29 +242,31 @@ export default class MNDataHandler {
         default:
           assertNever(body);
       }
-      const startPos = view.editor.getCursor("from");
+      const startPos = editor.getCursor("from");
 
-      if (view.editor.somethingSelected()) {
-        view.editor.replaceSelection(template);
+      if (editor.somethingSelected()) {
+        editor.replaceSelection(template);
       } else {
-        InsertToCursor(template, view.editor);
+        InsertToCursor(template, editor);
       }
 
       const lines = template.replace(/\r\n?/g, "\n").split("\n");
+      const firstLine = lines[0] ?? "";
+      const lastLine = lines[lines.length - 1] ?? "";
       const endPos: EditorPosition =
         lines.length === 1
-          ? { line: startPos.line, ch: startPos.ch + lines[0].length }
+          ? { line: startPos.line, ch: startPos.ch + firstLine.length }
           : {
               line: startPos.line + lines.length - 1,
-              ch: lines[lines.length - 1].length,
+              ch: lastLine.length,
             };
-      view.editor.setSelection(startPos, endPos);
+      editor.setSelection(startPos, endPos);
     } catch (error) {
       handleError(error, callbacks);
     }
   }
   async importMeta(
-    view: MarkdownView,
+    view: MarkdownView | MarkdownFileInfo,
     body?: ReturnBody_Note,
     updateH1 = false,
   ): Promise<boolean> {
@@ -285,8 +276,9 @@ export default class MNDataHandler {
         if (val.type === "note") body = val;
         else throw new NoTargetDataErr("note");
       }
-      const { editor } = view,
-        { bookMap } = body,
+      const editor = view.editor;
+      if (!editor) throw new MNDataHandlerErr(ErrType.NoMDView);
+      const { bookMap } = body,
         { noteTitle } = body.data;
       // import titlelink to alias, add h1 if not exists
       if (noteTitle) {
@@ -313,7 +305,9 @@ export default class MNDataHandler {
       // import source
       const { noteId, docMd5 } = body.data;
       if (!docMd5) throw new MissingDataErr("docMd5", body);
-      const { docTitle, pathFile: docPath } = bookMap[docMd5];
+      const book = bookMap[docMd5];
+      const docTitle = book?.docTitle;
+      const docPath = book?.pathFile;
 
       addToFrontmatter(
         "sources",

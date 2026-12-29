@@ -1,4 +1,4 @@
-import type { i18n } from "i18next";
+import { createInstance, type i18n } from "i18next";
 
 import en from "./en";
 import zh from "./zh";
@@ -8,9 +8,12 @@ const resources: Record<"en" | "zh", { default: Dict }> = {
   zh: { default: zh },
 };
 
-const instance = i18next.createInstance(
+const rawLang: unknown = localStorage.getItem("language");
+const lng = typeof rawLang === "string" ? rawLang : "en";
+
+const instance = createInstance(
   {
-    lng: localStorage.language,
+    lng,
     fallbackLng: "en",
     ns: ["default"],
     defaultNS: "default",
@@ -18,8 +21,8 @@ const instance = i18next.createInstance(
     // debug: true,
     resources,
   },
-  (err, t) => {
-    if (err) return console.log(err);
+  (err) => {
+    if (err) console.error(err);
   },
 ) as Omit<i18n, "t"> & { t: TFunction };
 const t = instance.t.bind(instance);

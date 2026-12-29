@@ -1,7 +1,7 @@
 import { ReturnBody_Toc, Toc } from "@aidenlx/obsidian-bridge";
 
 import { AddForEachProp, getBookFromMap, toPage } from "../misc";
-import MNComp from "../mn-main";
+import MNComp from "../main";
 import Link from "./basic/link";
 import Query from "./basic/query";
 import Template, { getViewKeys, PHValMap } from "./template";

@@ -1,7 +1,6 @@
-/* eslint-disable prefer-arrow/prefer-arrow-functions */
 import { MarkdownView, ObsidianProtocolData } from "obsidian";
 
-import MNComp from "../mn-main";
+import MNComp from "../main";
 import SelToAilas from "./autodef";
 
 export function MacroHandler(this: MNComp, params: ObsidianProtocolData): void {
@@ -11,8 +10,8 @@ export function MacroHandler(this: MNComp, params: ObsidianProtocolData): void {
 
   switch (macroName) {
     case "autodef": {
-      let mdView = this.app.workspace.getActiveViewOfType(MarkdownView);
-      if (mdView) SelToAilas(this)(mdView.editor, mdView);
+      const mdView = this.app.workspace.getActiveViewOfType(MarkdownView);
+      if (mdView) void SelToAilas(this)(mdView.editor, mdView);
       break;
     }
     default:
@@ -26,6 +25,8 @@ export function registerMacroCmd(this: MNComp) {
   this.addCommand({
     id: "autodef",
     name: "AutoDef",
-    editorCallback: SelToAilas(this),
+    editorCallback: (editor, view) => {
+      void SelToAilas(this)(editor, view);
+    },
   });
 }

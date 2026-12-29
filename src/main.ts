@@ -1,12 +1,19 @@
 import { ReturnBody } from "@aidenlx/obsidian-bridge";
-import { addIcon, MarkdownView, Menu, Plugin } from "obsidian";
-import { MNCompSettingTab } from "setting-tab";
+import {
+  addIcon,
+  Editor,
+  MarkdownFileInfo,
+  MarkdownView,
+  Menu,
+  Plugin,
+} from "obsidian";
+import { MNCompSettingTab } from "./setting-tab";
 import {
   DEFAULT_SETTINGS,
   loadSettings,
   MNCompSettings,
   saveSettings,
-} from "settings";
+} from "./settings";
 
 import aliasBelowH1 from "./controls/heading-alias";
 import MNDataHandler from "./handlers/mn-data-handler";
@@ -27,7 +34,6 @@ export default class MNComp extends Plugin {
   saveSettings = saveSettings.bind(this);
 
   async onload() {
-    console.log("loading marginnote-companion");
     icons.forEach((params) => addIcon(...params));
 
     await this.loadSettings();
@@ -42,8 +48,8 @@ export default class MNComp extends Plugin {
     this.addCommand({
       id: "getMeta",
       name: "get Metadata from MarginNote notes",
-      editorCallback: async (_editor, view) => {
-        this.mnHandler.importMeta(view);
+      editorCallback: (_editor, view) => {
+        void this.mnHandler.importMeta(view);
       },
     });
     registerMacroCmd.call(this);
@@ -62,15 +68,20 @@ export default class MNComp extends Plugin {
   }
 
   registerEditorMenu() {
-    const populateMenu = (menu: Menu, view: MarkdownView, data: ReturnBody) => {
+    const populateMenu = (
+      menu: Menu,
+      view: MarkdownView | MarkdownFileInfo,
+      data: ReturnBody,
+    ) => {
       const templates = this.settings.templates[data.type],
-        getClickHandler = (tpl: string) => () =>
-          this.mnHandler.insertToNote(view, {
+        getClickHandler = (tpl: string) => () => {
+          void this.mnHandler.insertToNote(view, {
             target: data.type,
             tplName: tpl,
           });
-      let subMenu = new Menu(this.app),
-        hasSub = false;
+        };
+      const subMenu = new Menu();
+      let hasSub = false;
       for (const [name, tpl] of templates.cfgs) {
         if (tpl.pin) {
           menu.addItem((item) =>
@@ -80,7 +91,7 @@ export default class MNComp extends Plugin {
               .onClick(getClickHandler(name)),
           );
         } else {
-          hasSub || (hasSub = true);
+          hasSub = true;
           subMenu.addItem((item) => {
             item.setTitle(`${name}`).onClick(getClickHandler(name));
             item.iconEl.parentElement?.removeChild(item.iconEl);
@@ -92,14 +103,21 @@ export default class MNComp extends Plugin {
           item
             .setTitle(`${data.type}: ...`)
             .setIcon("mn-fill")
-            .onClick((evt) =>
-              evt instanceof MouseEvent
-                ? subMenu.showAtMouseEvent(evt)
-                : subMenu.showAtPosition(item.iconEl.getBoundingClientRect()),
-            ),
+            .onClick((evt) => {
+              if (evt instanceof MouseEvent) {
+                subMenu.showAtMouseEvent(evt);
+              } else {
+                const rect = item.iconEl.getBoundingClientRect();
+                subMenu.showAtPosition({ x: rect.left, y: rect.bottom });
+              }
+            }),
         );
     };
-    const onEditorMenu = (menu: Menu, _editor: any, view: MarkdownView) => {
+    const onEditorMenu = (
+      menu: Menu,
+      _editor: Editor,
+      view: MarkdownView | MarkdownFileInfo,
+    ) => {
       const syncData = this.inputListener.readFromInputSync();
       if (syncData) {
         populateMenu(menu, view, syncData);

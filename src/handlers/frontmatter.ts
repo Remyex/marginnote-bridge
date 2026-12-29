@@ -31,13 +31,18 @@ export const addToFrontmatter = (
 
   if (fmRange) {
     const { from, to } = fmRange;
-    const fmObj = matter(cm.getRange(from, to)).data;
-    if (fmObj[entry]) {
-      if (Array.isArray(fmObj[entry]) && Array.isArray(items)) {
-        (fmObj[entry] as string[]).push(...items);
-        fmObj[entry] = [...new Set(fmObj[entry])]; // 去重复
-      } else if (!Array.isArray(fmObj[entry]) && !Array.isArray(items)) {
-        fmObj[entry] = { ...fmObj[entry], ...items };
+    const fmObj = matter(cm.getRange(from, to)).data as Record<string, unknown>;
+    const existing = fmObj[entry];
+    if (existing) {
+      if (Array.isArray(existing) && Array.isArray(items)) {
+        const merged = [...(existing as string[]), ...items];
+        fmObj[entry] = [...new Set(merged)]; // deduplicate
+      } else if (
+        typeof existing === "object" &&
+        !Array.isArray(existing) &&
+        !Array.isArray(items)
+      ) {
+        fmObj[entry] = { ...(existing as Record<string, unknown>), ...items };
       } else {
         fmObj[entry] = items;
       }

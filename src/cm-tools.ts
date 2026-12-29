@@ -49,7 +49,7 @@ export const InsertToCursor = (str: string, cm: Editor, reset = false) => {
  */
 export const FindLine = (cm: Editor, match: RegExp, start = 0): number => {
   for (let i = start; i < cm.lineCount(); i++) {
-    if (match.test(cm.getLine(i) as string)) return i;
+    if (match.test(cm.getLine(i))) return i;
   }
   return -1;
 };
