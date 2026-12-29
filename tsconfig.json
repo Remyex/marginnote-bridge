@@ -2,7 +2,6 @@
   "compilerOptions": {
     "baseUrl": "src",
     "outDir": "build",
-    "jsx": "react",
     "inlineSourceMap": true,
     "inlineSources": true,
     "module": "ESNext",
@@ -10,7 +9,6 @@
     "allowJs": true,
     "noImplicitAny": true,
     "moduleResolution": "node",
-    "importHelpers": true,
     "strict": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,

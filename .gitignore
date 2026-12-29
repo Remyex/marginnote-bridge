@@ -15,6 +15,5 @@ main.js
 # saved config
 data.json
 
-# Jest
-coverage
+# macOS
 .DS_Store
