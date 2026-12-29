@@ -12,7 +12,7 @@
     "release": "release-it"
   },
   "keywords": [],
-  "author": "",
+  "author": "Remyex <191717111+Remyex@users.noreply.github.com>",
   "license": "MIT",
   "devDependencies": {
     "@aidenlx/obsidian-bridge": "^3.0.4",
