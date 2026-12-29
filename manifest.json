@@ -2,7 +2,7 @@
   "id": "marginnote-companion",
   "name": "marginnote-companion",
   "version": "0.8.3",
-  "minAppVersion": "1.4.0",
+  "minAppVersion": "1.13.0",
   "description": "An Obsidian plugin to bridge MarginNote 4 and Obsidian",
   "author": "Remyex (based on AidenLx)",
   "authorUrl": "https://github.com/Remyex",

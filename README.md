@@ -28,7 +28,7 @@ See the [MarginNote Companion wiki](https://github.com/aidenlx/marginnote-compan
 
 ## Compatibility
 
-Requires **Obsidian v1.4.0+**.
+Requires **Obsidian v1.13.0+**.
 
 ## Installation
 
