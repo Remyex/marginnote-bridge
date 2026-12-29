@@ -5,6 +5,7 @@ const dict = {
       "{{data_type}}({{tplName}} Template): Insert to Active Note",
   },
   notice: {
+    preview_empty: "Template rendered an empty string.",
     error: {
       general: "Error while {{action}}, check console for details",
       no_target_data: "Recieved {{type}} data cannot use this template",
@@ -18,50 +19,71 @@ const dict = {
   settings: {
     general: {
       heading: "General",
-      date_format_name: "Date-Time format",
+      date_format_name: "Date and time format",
       date_format_desc:
-        "All time-related variable in the template file will be rendered in this format",
-      check_details: "Check here for more details",
+        "Format used for date and time placeholders in templates.",
+      date_format_preview: "Preview:",
+      check_details: "Format reference",
     },
     tpl_cfg: {
-      heading: "Templates",
       headings: {
-        note: "Note",
-        toc: "Table of Contents",
+        note: "Note templates",
+        toc: "Table of contents templates",
       },
-      tooltips: {
-        add_new: "Add New Template",
-        remove: "Remove Template",
-        preview: "Preview with input",
-        tpl_name: "Template Name (ID)",
+      custom_heading: "Custom templates",
+      default_desc: "Built-in default template (cannot be deleted).",
+      empty_custom: "No custom templates yet. Select + to add one.",
+      add_new: "Add template",
+      name_label: "Template name",
+      name_desc: "Unique identifier used in menus and commands.",
+      placeholders_label: "Placeholders:",
+      preview_name: "Preview with clipboard data",
+      preview_desc:
+        "Render this template using the current MarginNote data in your clipboard.",
+      groups: {
+        options: "Options",
+        content: "Template content",
+        actions: "Actions",
       },
-      indent_char_name: "Indent Character",
-      indent_char_desc:
-        "Toggle on to use built-in indent (tab/space) based on setting, off to use custom character",
+      status: {
+        menu: "Menu",
+        command: "Command",
+        hidden: "Hidden",
+      },
+      errors: {
+        empty_name: "Template name cannot be empty.",
+        duplicate_name: "A template with this name already exists.",
+      },
+      indent_auto_name: "Use editor indentation",
+      indent_auto_desc:
+        "Match your Obsidian tab or space indentation settings.",
+      indent_char_name: "Custom indent character",
+      indent_char_desc: "Repeated once per nesting level.",
       toggles_name: {
-        pin: "Pin to Editor Menu",
-        cmd: "Add to Command",
+        pin: "Pin to editor menu",
+        cmd: "Add as command",
       },
       toggles_desc: {
-        pin: "Enable this option to show this template in editor menu directly",
-        cmd: "Enable this option to add command to insert MarginNote data to active note with this template (restart app to take effect)",
+        pin: "Show this template directly in the editor context menu instead of a submenu.",
+        cmd: "Register a dedicated command for this template (reload Obsidian to apply).",
       },
       templates_name: {
-        note_body: "Note Body",
+        note_body: "Note body",
         note_comment: "Comments",
-        note_cmt_linked: "Merged Notes",
-        toc_item: "Item Template",
+        note_cmt_linked: "Merged notes",
+        toc_item: "Item template",
       },
       templates_desc: {
         note_body:
-          "Main template\nUse {{cmt_ph}} to insert comments and merged notes\n Accepted placeholders: {{phs}}",
-        note_comment:
-          "Subtemplate for comments\nAccepted placeholders: {{phs}}",
-        note_cmt_linked:
-          "Subtemplate for merged notes\nAccepted placeholders: {{phs}}",
-        toc_item:
-          "Template for inserted toc items, will be rendered line by line\nAccepted placeholders: {{phs}}",
+          "Main template for imported notes. Use {{> Comments}} to insert comments and merged notes.",
+        note_comment: "Subtemplate rendered for each regular comment.",
+        note_cmt_linked: "Subtemplate rendered for each merged note.",
+        toc_item: "Template rendered line by line for each TOC item.",
       },
+    },
+    video: {
+      heading: "Mapped videos",
+      empty: "No videos have been mapped yet.",
     },
   },
 } as const;

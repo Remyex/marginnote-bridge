@@ -3,19 +3,17 @@ import "./setting-tab.less";
 import assertNever from "assert-never";
 import { cloneDeep } from "lodash-es";
 import {
-  App,
-  debounce,
-  Modal,
+  moment,
   Notice,
   PluginSettingTab,
-  Setting,
-  TextComponent,
+  SettingDefinitionGroup,
+  SettingDefinitionItem,
+  SettingDefinitionPage,
 } from "obsidian";
 
 import t from "./lang/helper";
-import { filterKeyWithType, strToFragment } from "./misc";
 import MNComp from "./main";
-import { DEFAULT_SETTINGS } from "./settings";
+import { DEFAULT_SETTINGS, DEFAULT_TPL_NAME } from "./settings";
 import { NoteViewKeys } from "./template/note-template";
 import { TocViewKeys } from "./template/toc-template";
 import {
@@ -24,351 +22,541 @@ import {
   TplCfgRecs,
   TplCfgTypes,
 } from "./typings/tpl-cfg";
+import PreviewModal from "./ui/preview-modal";
+
+interface TemplateRef {
+  type: TplCfgTypes;
+  cfg: TplCfgRecs;
+  isDefault: boolean;
+}
+
+const getTemplateStatus = (cfg: TplCfgRecs): string => {
+  const parts: string[] = [];
+  if (cfg.pin) parts.push(t("settings.tpl_cfg.status.menu"));
+  if (cfg.cmd) parts.push(t("settings.tpl_cfg.status.command"));
+  return parts.length > 0 ? parts.join(" · ") : t("settings.tpl_cfg.status.hidden");
+};
+
+const getNextTemplateName = (map: Map<string, TplCfgRecs>): string => {
+  let idx = 1;
+  while (map.has(`template-${idx}`)) {
+    idx++;
+  }
+  return `template-${idx}`;
+};
+
+const renameMapKey = <V>(
+  map: Map<string, V>,
+  oldKey: string,
+  newKey: string,
+): void => {
+  if (oldKey === newKey || !map.has(oldKey)) return;
+  const entries = Array.from(map.entries()).map(([k, v]) =>
+    k === oldKey ? ([newKey, v] as const) : ([k, v] as const),
+  );
+  map.clear();
+  for (const [k, v] of entries) {
+    map.set(k, v);
+  }
+};
 
 export class MNCompSettingTab extends PluginSettingTab {
+  icon = "mn-fill" as const;
+
+  private tplIdCounter = 0;
+  private tplIds = new WeakMap<TplCfgRecs, string>();
+  private tplRefs = new Map<string, TemplateRef>();
+  private datePreviewEl: HTMLElement | null = null;
+
   constructor(public plugin: MNComp) {
     super(plugin.app, plugin);
   }
 
-  display(): void {
-    const { containerEl } = this;
-    containerEl.empty();
-    this.containerEl.toggleClass("mn-settings", true);
-
-    this.general();
-    this.templates();
+  private getOrCreateTemplateId(ref: TemplateRef): string {
+    let id = this.tplIds.get(ref.cfg);
+    if (!id) {
+      this.tplIdCounter++;
+      id = `tpl-${this.tplIdCounter}`;
+      this.tplIds.set(ref.cfg, id);
+    }
+    this.tplRefs.set(id, ref);
+    return id;
   }
 
-  general() {
-    new Setting(this.containerEl)
-      .setName(t("settings.general.heading"))
-      .setHeading();
-    this.dateFormat();
+  private getCurrentTemplateName(ref: TemplateRef): string | undefined {
+    const map = this.plugin.settings.templates[ref.type].cfgs as Map<
+      string,
+      TplCfgRecs
+    >;
+    for (const [name, cfg] of map.entries()) {
+      if (cfg === ref.cfg) return name;
+    }
+    return undefined;
   }
-  dateFormat() {
-    new Setting(this.containerEl)
-      .setName(t("settings.general.date_format_name"))
-      .setDesc(
-        createFragment((el) => {
-          el.appendText(t("settings.general.date_format_desc"));
-          el.createEl("br");
-          el.createEl("a", {
-            text: t("settings.general.check_details"),
-            href: "https://momentjs.com/docs/#/displaying/format/",
-          });
-        }),
-      )
-      .addText((text) => {
-        const onChange = async (value: string) => {
-          this.plugin.settings.defaultDateFormat = value;
-          await this.plugin.saveSettings();
-        };
-        text
-          .setValue(this.plugin.settings.defaultDateFormat)
-          .onChange(debounce(onChange, 500, true));
+
+  private formatDatePreview(pattern: string): string {
+    const effective = pattern.trim() || DEFAULT_SETTINGS.defaultDateFormat;
+    return moment().format(effective);
+  }
+
+  private createDateFormatDesc(): DocumentFragment {
+    return createFragment((el) => {
+      el.appendText(t("settings.general.date_format_desc"));
+      el.createEl("br");
+      el.appendText(t("settings.general.date_format_preview") + " ");
+      this.datePreviewEl = el.createEl("code", {
+        text: this.formatDatePreview(this.plugin.settings.defaultDateFormat),
       });
-  }
-
-  templates() {
-    const { containerEl } = this;
-
-    const tplHeading = new Setting(containerEl)
-      .setName(t("settings.tpl_cfg.heading"))
-      .setHeading().settingEl;
-
-    const types = ["note", "toc"] as const,
-      anchors = types.map((t) => {
-        // display each section for different template types
-        const [id, heading] = this.tplCfg(t);
-        return createEl("li", {}, (el) =>
-          el.appendChild(createEl("a", { href: "#" + id, text: heading })),
-        );
+      el.appendText(" · ");
+      el.createEl("a", {
+        text: t("settings.general.check_details"),
+        href: "https://momentjs.com/docs/#/displaying/format/",
       });
-    // insert links to each section
-    tplHeading.insertAdjacentElement(
-      "afterend",
-      createEl("ul", { cls: "horizontal-list" }, (el) =>
-        anchors.forEach((a) => el.appendChild(a)),
-      ),
-    );
-  }
-
-  tplCfg(type: TplCfgTypes): [id: string, heading: string] {
-    const { containerEl } = this,
-      { cfgs: nameTplMap } = this.plugin.settings.templates[type],
-      defaultVal = DEFAULT_SETTINGS.templates[type].cfgs.get("default"),
-      elNameMap = new WeakMap<HTMLElement, string>();
-
-    const sectionEl = containerEl.createDiv({
-      cls: "section",
-      attr: { id: "mn-tpls-" + type },
     });
+  }
+
+  private createTemplateDesc(
+    base: string,
+    placeholders: string[],
+  ): DocumentFragment {
+    return createFragment((el) => {
+      el.appendText(base);
+      el.createEl("br");
+      el.appendText(t("settings.tpl_cfg.placeholders_label") + " ");
+      placeholders.forEach((ph, idx) => {
+        if (idx > 0) el.appendText(", ");
+        el.createEl("code", { text: ph });
+      });
+    });
+  }
+
+  private getTemplateFieldMeta(
+    type: TplCfgTypes,
+    fieldKey: string,
+  ): { name: string; desc: DocumentFragment; rows: number } {
+    if (type === "note") {
+      const key = fieldKey as keyof Templates<"note">;
+      const phs = NoteViewKeys[key].map((v) => `{{${v}}}`);
+      switch (key) {
+        case "body":
+          return {
+            name: t("settings.tpl_cfg.templates_name.note_body"),
+            desc: this.createTemplateDesc(
+              t("settings.tpl_cfg.templates_desc.note_body"),
+              ["{{> Comments}}", "{{> CmtBreak}}", ...phs],
+            ),
+            rows: 8,
+          };
+        case "comment":
+          return {
+            name: t("settings.tpl_cfg.templates_name.note_comment"),
+            desc: this.createTemplateDesc(
+              t("settings.tpl_cfg.templates_desc.note_comment"),
+              ["{{.}}", ...phs],
+            ),
+            rows: 4,
+          };
+        case "cmt_linked":
+          return {
+            name: t("settings.tpl_cfg.templates_name.note_cmt_linked"),
+            desc: this.createTemplateDesc(
+              t("settings.tpl_cfg.templates_desc.note_cmt_linked"),
+              phs,
+            ),
+            rows: 4,
+          };
+        default:
+          return assertNever(key);
+      }
+    }
+    const key = fieldKey as keyof Templates<"toc">;
+    const phs = TocViewKeys.map((v) => `{{${v}}}`);
+    switch (key) {
+      case "item":
+        return {
+          name: t("settings.tpl_cfg.templates_name.toc_item"),
+          desc: this.createTemplateDesc(
+            t("settings.tpl_cfg.templates_desc.toc_item"),
+            phs,
+          ),
+          rows: 4,
+        };
+      default:
+        return assertNever(key);
+    }
+  }
+
+  private buildTemplatePage(
+    type: TplCfgTypes,
+    name: string,
+    cfg: TplCfgRecs,
+  ): SettingDefinitionPage {
+    const isDefault = name === DEFAULT_TPL_NAME;
+    const id = this.getOrCreateTemplateId({ type, cfg, isDefault });
+    const prefix = `tpl:${id}`;
+
+    const optionItems: SettingDefinitionItem[] = [];
+    if (!isDefault) {
+      optionItems.push({
+        id: `${prefix}:name`,
+        name: t("settings.tpl_cfg.name_label"),
+        desc: t("settings.tpl_cfg.name_desc"),
+        control: {
+          type: "text",
+          key: `${prefix}:name`,
+          placeholder: "my-template",
+          validate: (raw) => {
+            const candidate = raw.trim();
+            if (!candidate) {
+              return t("settings.tpl_cfg.errors.empty_name");
+            }
+            const ref = this.tplRefs.get(id);
+            if (!ref) return undefined;
+            const current = this.getCurrentTemplateName(ref);
+            const map = this.plugin.settings.templates[type].cfgs as Map<
+              string,
+              TplCfgRecs
+            >;
+            if (candidate !== current && map.has(candidate)) {
+              return t("settings.tpl_cfg.errors.duplicate_name");
+            }
+            return undefined;
+          },
+        },
+      });
+    }
+
+    optionItems.push(
+      {
+        id: `${prefix}:pin`,
+        name: t("settings.tpl_cfg.toggles_name.pin"),
+        desc: t("settings.tpl_cfg.toggles_desc.pin"),
+        control: { type: "toggle", key: `${prefix}:pin` },
+      },
+      {
+        id: `${prefix}:cmd`,
+        name: t("settings.tpl_cfg.toggles_name.cmd"),
+        desc: t("settings.tpl_cfg.toggles_desc.cmd"),
+        control: { type: "toggle", key: `${prefix}:cmd` },
+      },
+    );
+
+    if (type === "toc") {
+      const tocCfg = cfg as TplCfgRec<"toc">;
+      optionItems.push(
+        {
+          id: `${prefix}:indentAuto`,
+          name: t("settings.tpl_cfg.indent_auto_name"),
+          desc: t("settings.tpl_cfg.indent_auto_desc"),
+          control: { type: "toggle", key: `${prefix}:indentAuto` },
+        },
+        {
+          id: `${prefix}:indentCustom`,
+          name: t("settings.tpl_cfg.indent_char_name"),
+          desc: t("settings.tpl_cfg.indent_char_desc"),
+          visible: () => tocCfg.indentChar !== true,
+          control: {
+            type: "text",
+            key: `${prefix}:indentCustom`,
+            placeholder: "  ",
+          },
+        },
+      );
+    }
+
+    const templateItems: SettingDefinitionItem[] = Object.keys(
+      cfg.templates,
+    ).map((fieldKey) => {
+      const meta = this.getTemplateFieldMeta(type, fieldKey);
+      return {
+        id: `${prefix}:field:${fieldKey}`,
+        name: meta.name,
+        desc: meta.desc,
+        control: {
+          type: "textarea",
+          key: `${prefix}:field:${fieldKey}`,
+          rows: meta.rows,
+        },
+      };
+    });
+
+    const groups: SettingDefinitionItem[] = [
+      {
+        type: "group",
+        id: `${prefix}:options`,
+        heading: t("settings.tpl_cfg.groups.options"),
+        items: optionItems as SettingDefinitionGroup["items"],
+      },
+      {
+        type: "group",
+        id: `${prefix}:content`,
+        heading: t("settings.tpl_cfg.groups.content"),
+        items: templateItems as SettingDefinitionGroup["items"],
+      },
+      {
+        type: "group",
+        id: `${prefix}:actions`,
+        heading: t("settings.tpl_cfg.groups.actions"),
+        items: [
+          {
+            id: `${prefix}:preview`,
+            name: t("settings.tpl_cfg.preview_name"),
+            desc: t("settings.tpl_cfg.preview_desc"),
+            action: () => {
+              const ref = this.tplRefs.get(id);
+              const currentName = ref
+                ? this.getCurrentTemplateName(ref)
+                : name;
+              if (!currentName) return;
+              void this.plugin.mnHandler
+                .previewWith(type, currentName)
+                .then((preview) => {
+                  if (preview) {
+                    new PreviewModal(this.app, currentName, preview).open();
+                  } else if (typeof preview === "string") {
+                    new Notice(t("notice.preview_empty"));
+                  }
+                });
+            },
+          },
+        ],
+      },
+    ];
+
+    return {
+      type: "page",
+      id,
+      name,
+      desc: isDefault ? t("settings.tpl_cfg.default_desc") : undefined,
+      displayValue: () => getTemplateStatus(cfg),
+      items: groups,
+    };
+  }
+
+  private buildTemplateSection(type: TplCfgTypes): SettingDefinitionItem[] {
+    const map = this.plugin.settings.templates[type].cfgs as Map<
+      string,
+      TplCfgRecs
+    >;
+    const defaultCfg = map.get(DEFAULT_TPL_NAME);
+    const customEntries = Array.from(map.entries()).filter(
+      ([name]) => name !== DEFAULT_TPL_NAME,
+    );
     const heading = t(`settings.tpl_cfg.headings.${type}`);
 
-    // Heading
-    new Setting(sectionEl)
-      .setName(heading)
-      .setHeading()
-      .addButton((b) =>
-        // add new button
-        b
-          .setIcon("plus-with-circle")
-          .setTooltip(t("settings.tpl_cfg.tooltips.add_new"))
-          .onClick(async () => {
-            const name = Date.now().toString();
-            if (!defaultVal) return;
-            const cfg = cloneDeep(defaultVal);
-            (nameTplMap as Map<string, TplCfgRecs>).set(name, cfg);
-            render(cfg, name).scrollIntoView();
-            await this.plugin.saveSettings();
-          }),
-      );
+    const defaultItems: SettingDefinitionPage[] = defaultCfg
+      ? [this.buildTemplatePage(type, DEFAULT_TPL_NAME, defaultCfg)]
+      : [];
 
-    // Template Configs
-    const render = (cfg: TplCfgRecs, name: string): HTMLElement => {
-      let entryEl = sectionEl.createEl(
-        "details",
-        { cls: ["tpl-entry"] },
-        (el) => elNameMap.set(el, name),
-      );
-
-      const buttonRemove = (setting: Setting) => {
-          const handleClick = () => {
-            if (!nameTplMap.delete(elNameMap.get(entryEl) ?? "")) {
-              console.error(
-                "failed to remove %s from %o",
-                elNameMap.get(entryEl),
-                nameTplMap,
-              );
-            }
-            sectionEl.removeChild(entryEl);
-          };
-          setting.addButton((b) =>
-            // remove button
-            b
-              .setClass("mod-warning")
-              .setIcon("trash")
-              .setTooltip(t("settings.tpl_cfg.tooltips.remove"))
-              .onClick(handleClick),
-          );
-        },
-        buttonPreview = (setting: Setting) => {
-          const handleClick = async () => {
-            const preview = await this.plugin.mnHandler.previewWith(type, name);
-            if (preview) new PreviewTpl(this.app, preview).open();
-            else if (typeof preview === "string") {
-              new Notice("Empty string rendered");
-            }
-          };
-          setting.addButton((b) =>
-            // remove button
-            b
-              .setIcon("popup-open")
-              .setTooltip(t("settings.tpl_cfg.tooltips.preview"))
-              .onClick(handleClick),
-          );
-        },
-        isDefault = name === "default";
-
-      // Name El
-      new Setting(entryEl.createEl("summary", { cls: "tpl-name" })).then(
-        (s) => {
-          const tooltip = t("settings.tpl_cfg.tooltips.tpl_name");
-          if (isDefault) {
-            s.setName(name);
-            s.setTooltip(tooltip);
-          } else {
-            s.settingEl.addClass("canwarp");
-            s.infoEl.createEl(
-              "input",
-              {
-                type: "text",
-                attr: { spellcheck: false, "aria-label": tooltip },
-              },
-              (el) => {
-                const onChange = async (ev: Event) => {
-                  const value = (ev.target as HTMLInputElement).value;
-                  nameTplMap.delete(name);
-                  elNameMap.set(entryEl, value);
-                  (nameTplMap as Map<string, TplCfgRecs>).set(value, cfg);
-                  await this.plugin.saveSettings();
-                };
-                el.value = name;
-                el.addEventListener("change", debounce(onChange, 500, true));
-              },
-            );
-            buttonRemove(s);
-          }
-          buttonPreview(s);
-        },
-      );
-
-      const toggleKeys = [] as filterKeyWithType<typeof cfg, boolean>[];
-      for (const [cfgK, cfgVal] of Object.entries(cfg)) {
-        const cfgKey = cfgK as keyof typeof cfg;
-        if (cfgKey === "templates") {
-          switch (type) {
-            case "note":
-              setTemplates(
-                cfgVal as Templates<"note">,
-                entryEl,
-                this,
-                setNote,
-              );
-              break;
-            case "toc":
-              setTemplates(
-                cfgVal as Templates<"toc">,
-                entryEl,
-                this,
-                setToc,
-              );
-              break;
-            default:
-              assertNever(type);
-          }
-        } else if ((cfgKey as keyof TplCfgRec<"toc">) === "indentChar") {
-          const cfgToc = cfg as TplCfgRec<"toc">,
-            keyToc = cfgKey as "indentChar",
-            indentVal = cfgVal as string | true;
-
-          let input: null | TextComponent = null;
-          new Setting(entryEl)
-            .setName(t("settings.tpl_cfg.indent_char_name"))
-            .setDesc(t("settings.tpl_cfg.indent_char_desc"))
-            .addText((text) => {
-              const onChange = async (value: string) => {
-                cfgToc[keyToc] = value;
-                await this.plugin.saveSettings();
-              };
-              input = text
-                .setValue(indentVal === true ? "" : indentVal)
-                .onChange(debounce(onChange, 500, true))
-                .setDisabled(indentVal === true);
-              text.inputEl.hidden = indentVal === true;
-              text.inputEl.size = 4;
-              text.inputEl.addClass("indent-char");
-            })
-            .addToggle((toggle) =>
-              toggle.setValue(indentVal === true).onChange(async (val) => {
-                cfgToc[keyToc] = val ? true : "";
-                if (input) {
-                  input.setDisabled(val);
-                  input.inputEl.hidden = val;
-                }
-                await this.plugin.saveSettings();
-              }),
-            );
-        } else if (typeof cfgVal === "boolean") {
-          toggleKeys.push(cfgK as filterKeyWithType<typeof cfg, boolean>);
-        } else {
-          console.error(
-            "Unable to render template extra param %s: %o",
-            cfgK,
-            cfgVal,
-          );
-        }
-      }
-      toggleKeys.length > 0 &&
-        toggleKeys.sort().forEach((key) => {
-          new Setting(entryEl)
-            .setName(t(`settings.tpl_cfg.toggles_name.${key}`))
-            .setDesc(strToFragment(t(`settings.tpl_cfg.toggles_desc.${key}`)))
-            .addToggle((toggle) =>
-              toggle.setValue(cfg[key]).onChange(async (value) => {
-                cfg[key] = value;
-                await this.plugin.saveSettings();
-              }),
-            );
-        });
-      return entryEl;
-    };
-    (nameTplMap as Map<string, TplCfgRecs>).forEach((cfg, name) =>
-      render(cfg, name),
+    const customItems: SettingDefinitionPage[] = customEntries.map(
+      ([name, cfg]) => this.buildTemplatePage(type, name, cfg),
     );
-    return [sectionEl.id, heading];
-  }
-}
 
-class PreviewTpl extends Modal {
-  constructor(app: App, public md: string) {
-    super(app);
-  }
-  onOpen() {
-    this.contentEl.setText(this.md);
-  }
-  onClose() {
-    this.contentEl.empty();
-  }
-}
+    const items: SettingDefinitionItem[] = [];
+    if (defaultItems.length > 0) {
+      items.push({
+        type: "group",
+        id: `tpl-default-${type}`,
+        heading,
+        items: defaultItems,
+      });
+    }
 
-type setNameDescFunc<T extends TplCfgTypes> = (
-  key: keyof Templates<T>,
-) => [name: string, desc: string];
-const setTemplates = <T extends TplCfgTypes>(
-  templates: Templates<T>,
-  target: HTMLElement,
-  st: MNCompSettingTab,
-  setNameDesc: setNameDescFunc<T>,
-) => {
-  for (const k of Object.keys(templates)) {
-    const key = k as keyof typeof templates;
-    let setting = new Setting(target).addTextArea((text) => {
-      const onChange = async (value: string) => {
-        templates[key] = value;
-        await st.plugin.saveSettings();
-      };
-      text.setValue(templates[key]).onChange(debounce(onChange, 500, true));
-      text.inputEl.cols = 30;
-      text.inputEl.rows = 5;
+    items.push({
+      type: "list",
+      id: `tpl-custom-${type}`,
+      heading:
+        defaultItems.length > 0
+          ? t("settings.tpl_cfg.custom_heading")
+          : heading,
+      emptyState: t("settings.tpl_cfg.empty_custom"),
+      items: customItems,
+      addItem: {
+        name: t("settings.tpl_cfg.add_new"),
+        action: () => {
+          const fallback =
+            DEFAULT_SETTINGS.templates[type].cfgs.get(DEFAULT_TPL_NAME);
+          if (!fallback) return;
+          const newName = getNextTemplateName(map);
+          map.set(newName, cloneDeep(fallback));
+          void this.plugin.saveSettings();
+          this.update();
+        },
+      },
+      onDelete: (index) => {
+        const target = customEntries[index];
+        if (!target) return;
+        const [targetName] = target;
+        map.delete(targetName);
+        void this.plugin.saveSettings();
+        this.update();
+      },
     });
-    const [name, desc] = setNameDesc(key);
-    setting.setName(name).setDesc(strToFragment(desc));
-  }
-};
 
-const setNote: setNameDescFunc<"note"> = (key) => {
-  const getPlaceholders = (t: typeof key) =>
-    NoteViewKeys[t].map((v) => `{{${v}}}`).join(", ");
-
-  switch (key) {
-    case "body":
-      return [
-        t("settings.tpl_cfg.templates_name.note_body"),
-        t("settings.tpl_cfg.templates_desc.note_body", {
-          cmt_ph: "{{> Comments}}",
-          phs: getPlaceholders(key),
-        }),
-      ];
-    case "comment":
-      return [
-        t("settings.tpl_cfg.templates_name.note_comment"),
-        t("settings.tpl_cfg.templates_desc.note_comment", {
-          phs: "{{.}}, " + getPlaceholders(key),
-        }),
-      ];
-    case "cmt_linked":
-      return [
-        t("settings.tpl_cfg.templates_name.note_cmt_linked"),
-        t("settings.tpl_cfg.templates_desc.note_cmt_linked", {
-          phs: getPlaceholders(key),
-        }),
-      ];
-    default:
-      assertNever(key);
+    return items;
   }
-};
 
-const setToc: setNameDescFunc<"toc"> = (key) => {
-  switch (key) {
-    case "item":
-      return [
-        t("settings.tpl_cfg.templates_name.toc_item"),
-        t("settings.tpl_cfg.templates_desc.toc_item", {
-          phs: TocViewKeys.map((v) => `{{${v}}}`).join(", "),
-        }),
-      ];
-    default:
-      assertNever(key);
+  private buildVideoSection(): SettingDefinitionItem {
+    const entries = Array.from(this.plugin.settings.videoMap.entries());
+    return {
+      type: "list",
+      id: "video-map",
+      heading: t("settings.video.heading"),
+      visible: () => this.plugin.settings.videoMap.size > 0,
+      emptyState: t("settings.video.empty"),
+      items: entries.map(([md5, info]) => ({
+        id: `video:${md5}`,
+        name: info.customName ?? info.srcName,
+        desc: info.mapTo,
+      })),
+      onDelete: (index) => {
+        const target = entries[index];
+        if (!target) return;
+        this.plugin.settings.videoMap.delete(target[0]);
+        void this.plugin.saveSettings();
+        this.update();
+      },
+    };
   }
-};
+
+  override getSettingDefinitions(): SettingDefinitionItem[] {
+    this.tplRefs.clear();
+
+    return [
+      {
+        type: "group",
+        id: "general",
+        heading: t("settings.general.heading"),
+        items: [
+          {
+            id: "defaultDateFormat",
+            name: t("settings.general.date_format_name"),
+            desc: this.createDateFormatDesc(),
+            control: {
+              type: "text",
+              key: "defaultDateFormat",
+              placeholder: DEFAULT_SETTINGS.defaultDateFormat,
+            },
+          },
+        ],
+      },
+      ...this.buildTemplateSection("note"),
+      ...this.buildTemplateSection("toc"),
+      this.buildVideoSection(),
+    ];
+  }
+
+  override getControlValue(key: string): unknown {
+    if (key === "defaultDateFormat") {
+      return this.plugin.settings.defaultDateFormat;
+    }
+
+    if (key.startsWith("tpl:")) {
+      const [, id, prop, fieldKey] = key.split(":");
+      if (!id || !prop) return undefined;
+      const ref = this.tplRefs.get(id);
+      if (!ref) return undefined;
+
+      switch (prop) {
+        case "name":
+          return this.getCurrentTemplateName(ref) ?? "";
+        case "pin":
+          return ref.cfg.pin;
+        case "cmd":
+          return ref.cfg.cmd;
+        case "indentAuto":
+          return (ref.cfg as TplCfgRec<"toc">).indentChar === true;
+        case "indentCustom": {
+          const val = (ref.cfg as TplCfgRec<"toc">).indentChar;
+          return val === true ? "" : val;
+        }
+        case "field": {
+          if (!fieldKey) return "";
+          const templates = ref.cfg.templates as Record<string, string>;
+          return templates[fieldKey] ?? "";
+        }
+        default:
+          return undefined;
+      }
+    }
+
+    return super.getControlValue(key);
+  }
+
+  override async setControlValue(key: string, value: unknown): Promise<void> {
+    if (key === "defaultDateFormat" && typeof value === "string") {
+      this.plugin.settings.defaultDateFormat = value;
+      if (this.datePreviewEl) {
+        this.datePreviewEl.setText(this.formatDatePreview(value));
+      }
+      await this.plugin.saveSettings();
+      return;
+    }
+
+    if (key.startsWith("tpl:")) {
+      const [, id, prop, fieldKey] = key.split(":");
+      if (!id || !prop) return;
+      const ref = this.tplRefs.get(id);
+      if (!ref) return;
+
+      switch (prop) {
+        case "name": {
+          if (ref.isDefault || typeof value !== "string") return;
+          const nextName = value.trim();
+          const currentName = this.getCurrentTemplateName(ref);
+          const map = this.plugin.settings.templates[ref.type].cfgs as Map<
+            string,
+            TplCfgRecs
+          >;
+          if (
+            !nextName ||
+            !currentName ||
+            nextName === currentName ||
+            map.has(nextName)
+          ) {
+            return;
+          }
+          renameMapKey(map, currentName, nextName);
+          await this.plugin.saveSettings();
+          return;
+        }
+        case "pin":
+          if (typeof value === "boolean") {
+            ref.cfg.pin = value;
+            await this.plugin.saveSettings();
+          }
+          return;
+        case "cmd":
+          if (typeof value === "boolean") {
+            ref.cfg.cmd = value;
+            await this.plugin.saveSettings();
+          }
+          return;
+        case "indentAuto":
+          if (ref.type === "toc" && typeof value === "boolean") {
+            (ref.cfg as TplCfgRec<"toc">).indentChar = value ? true : "";
+            await this.plugin.saveSettings();
+            this.update();
+          }
+          return;
+        case "indentCustom":
+          if (ref.type === "toc" && typeof value === "string") {
+            (ref.cfg as TplCfgRec<"toc">).indentChar = value;
+            await this.plugin.saveSettings();
+          }
+          return;
+        case "field":
+          if (fieldKey && typeof value === "string") {
+            const templates = ref.cfg.templates as Record<string, string>;
+            templates[fieldKey] = value;
+            await this.plugin.saveSettings();
+          }
+          return;
+        default:
+          return;
+      }
+    }
+
+    await super.setControlValue(key, value);
+  }
+}
