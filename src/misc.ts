@@ -76,4 +76,4 @@ export const toPage = (
 export const getBookFromMap = (
   md5: string | undefined,
   map: Record<string, Book> | undefined,
-) => (md5 && map ? map[md5] : {}) as Partial<Book>;
+): Partial<Book> => (md5 && map?.[md5]) || {};

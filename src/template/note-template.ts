@@ -278,7 +278,9 @@ export default class NoteTemplate extends Template<"note"> {
         ) {
           const [videoMd5, hash, SnapshotMd5] = params,
             srcName =
-              getBookFromMap(videoMd5, bookMap).docTitle ?? "Unknown Video",
+              getBookFromMap(videoMd5, bookMap).docTitle ??
+              getBookFromMap(body.data.docMd5, bookMap).docTitle ??
+              "Unknown Video",
             target = await new AddNewVideo(
               this.plugin,
               srcName,
