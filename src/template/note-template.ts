@@ -314,7 +314,7 @@ const getPlaceholder = (
   return `<!--${type}:${data.join("|")}-->`;
 };
 
-export const getTitleAliases = (
+const getTitleAliases = (
   raw: string,
 ): [title: string, aliases: string[]] => {
   const [title = "", ...aliases] = raw.split(/[;；]/);

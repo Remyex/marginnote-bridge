@@ -42,13 +42,6 @@ export default class MNComp extends Plugin {
 
     this.registerEditorMenu();
     setAutoPaste(this);
-    this.addCommand({
-      id: "getMeta",
-      name: "get Metadata from MarginNote notes",
-      editorCallback: (_editor, view) => {
-        void this.mnHandler.importMeta(view);
-      },
-    });
 
     // URL Scheme handlers
     this.registerObsidianProtocolHandler("mncomp", (params) => {

@@ -15,8 +15,6 @@ const dict = {
       no_tpl_found: "No template named {{tpl}} found for {{type}}",
       render_error:
         "Failed to render template named {{tpl}} for {{type}} data, internal error: {{error}}",
-      body_missing_prop:
-        "Missing {{prop}} in data sent in {{time}}, check console for more details",
     },
   },
   settings: {

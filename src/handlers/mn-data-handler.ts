@@ -1,20 +1,18 @@
-import { ReturnBody, ReturnBody_Note } from "@aidenlx/obsidian-bridge";
+import { ReturnBody } from "@aidenlx/obsidian-bridge";
 import assertNever from "assert-never";
 import equal from "fast-deep-equal/es6";
 import { EditorPosition, MarkdownFileInfo, MarkdownView, Notice } from "obsidian";
 
-import { FindLine, InsertToCursor } from "../cm-tools";
+import { InsertToCursor } from "../cm-tools";
 import t from "../lang/helper";
-import { toPage } from "../misc";
 import MNComp from "../main";
 import { DEFAULT_TPL_NAME } from "../settings";
 import Link from "../template/basic/link";
-import NoteTemplate, { getTitleAliases } from "../template/note-template";
+import NoteTemplate from "../template/note-template";
 import SelTemplate from "../template/sel-template";
 import { NoTplFoundError, RenderError } from "../template/template";
 import TocTemplate from "../template/toc-template";
 import { TplCfgTypes } from "../typings/tpl-cfg";
-import { addToFrontmatter, getFrontmatterRange } from "./frontmatter";
 
 abstract class MNDataHandlerErr_General extends Error {
   constructor(public type: ErrType) {
@@ -28,7 +26,6 @@ abstract class MNDataHandlerErr_General extends Error {
         this.message = "No mn data to insert note to";
         break;
       case ErrType.NoTargetData:
-      case ErrType.MissingData:
         break;
       default:
         assertNever(type);
@@ -36,9 +33,7 @@ abstract class MNDataHandlerErr_General extends Error {
   }
 }
 class MNDataHandlerErr extends MNDataHandlerErr_General {
-  constructor(
-    public type: Exclude<ErrType, ErrType.NoTargetData | ErrType.MissingData>,
-  ) {
+  constructor(public type: Exclude<ErrType, ErrType.NoTargetData>) {
     super(type);
   }
 }
@@ -48,18 +43,11 @@ class NoTargetDataErr extends MNDataHandlerErr_General {
     this.message = `No data with type ${target} found in cache`;
   }
 }
-class MissingDataErr extends MNDataHandlerErr_General {
-  constructor(public missingProp: string, public body: ReturnBody) {
-    super(ErrType.MissingData);
-    this.message = `Missing ${missingProp} in data sent in ${body.sendTime}`;
-  }
-}
 
 enum ErrType {
   NoMDView,
   NoMNData,
   NoTargetData,
-  MissingData,
 }
 
 export const handleError = (
@@ -94,15 +82,6 @@ export const handleError = (
               type: error.target
                 ? t(`settings.tpl_cfg.headings.${error.target}`)
                 : "",
-            }),
-          );
-        break;
-      case ErrType.MissingData:
-        if (error instanceof MissingDataErr)
-          new Notice(
-            t("notice.error.body_missing_prop", {
-              prop: error.missingProp,
-              time: error.body.sendTime.toString(),
             }),
           );
         break;
@@ -265,75 +244,4 @@ export default class MNDataHandler {
       handleError(error, callbacks);
     }
   }
-  async importMeta(
-    view: MarkdownView | MarkdownFileInfo,
-    body?: ReturnBody_Note,
-    updateH1 = false,
-  ): Promise<boolean> {
-    try {
-      if (!body) {
-        const val = await this.readFromInput();
-        if (val.type === "note") body = val;
-        else throw new NoTargetDataErr("note");
-      }
-      const editor = view.editor;
-      if (!editor) throw new MNDataHandlerErr(ErrType.NoMDView);
-      const { bookMap } = body,
-        { noteTitle } = body.data;
-      // import titlelink to alias, add h1 if not exists
-      if (noteTitle) {
-        const [title, aliases] = getTitleAliases(noteTitle);
-
-        if (aliases.length === 0) {
-          addToFrontmatter("aliases", aliases, editor);
-        }
-
-        const H1LineNum = FindLine(editor, /^# /);
-
-        // add first title to h1 if not exist
-        if (H1LineNum === -1) {
-          const range = getFrontmatterRange(editor);
-          const titleText = `\n\n# ${title}\n`;
-          if (range) editor.replaceRange(titleText, range.to);
-          else editor.replaceRange(titleText, { line: 0, ch: 0 });
-        } else if (updateH1) {
-          // update h1 with first title
-          editor.setLine(H1LineNum, `# ${title}`);
-        }
-      }
-
-      // import source
-      const { noteId, docMd5 } = body.data;
-      if (!docMd5) throw new MissingDataErr("docMd5", body);
-      const book = bookMap[docMd5];
-      const docTitle = book?.docTitle;
-      const docPath = book?.pathFile;
-
-      addToFrontmatter(
-        "sources",
-        {
-          [docTitle ?? docPath ?? "null"]: getSrcInfo({
-            md5: docMd5,
-            url: Link.getInst({ id: noteId })?.Url,
-            page: toPage(body.data),
-          }),
-        },
-        editor,
-      );
-      return true;
-    } catch (error) {
-      handleError(error);
-      return false;
-    }
-  }
 }
-const getSrcInfo = (info: {
-  md5: string;
-  url?: string;
-  page?: ReturnType<typeof toPage>;
-}) =>
-  Object.keys(info).reduce((prev, k) => {
-    const key = k as keyof typeof info;
-    if (prev[key] === undefined) delete prev[key];
-    return prev;
-  }, info);
