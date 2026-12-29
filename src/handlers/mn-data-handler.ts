@@ -175,7 +175,7 @@ export default class MNDataHandler {
       editor.replaceRange(toInsert, { line: last, ch: Infinity });
     }
     // resume cursor
-    if (!equal(cursor, editor.getCursor)) editor.setCursor(cursor);
+    if (!equal(cursor, editor.getCursor())) editor.setCursor(cursor);
   };
 
   async previewWith(
@@ -253,11 +253,23 @@ export default class MNDataHandler {
         default:
           assertNever(body);
       }
+      const startPos = view.editor.getCursor("from");
+
       if (view.editor.somethingSelected()) {
         view.editor.replaceSelection(template);
       } else {
         InsertToCursor(template, view.editor);
       }
+
+      const lines = template.replace(/\r\n?/g, "\n").split("\n");
+      const endPos: EditorPosition =
+        lines.length === 1
+          ? { line: startPos.line, ch: startPos.ch + lines[0].length }
+          : {
+              line: startPos.line + lines.length - 1,
+              ch: lines[lines.length - 1].length,
+            };
+      view.editor.setSelection(startPos, endPos);
     } catch (error) {
       handleError(error, callbacks);
     }
