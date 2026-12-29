@@ -19,5 +19,8 @@ styles.css
 # obsidian
 data.json
 
+# local GitHub Wiki repository
+/wiki/
+
 # Exclude macOS Finder (System Explorer) View States
 .DS_Store
