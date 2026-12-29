@@ -13,10 +13,6 @@ export default class Comment {
   get isRegular(): true {
     return true;
   }
-  get Process() {
-    if (this.content instanceof Text) this.content.Process;
-    return this.content;
-  }
   get Text(): Text | undefined {
     return this.content instanceof Text ? this.content : undefined;
   }

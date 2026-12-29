@@ -20,10 +20,6 @@ interface VideoMapInfo {
 }
 
 interface PatchJSON {
-  textPostProcess: {
-    src: [search: RegExp, replace: string][];
-    json: [pattern: string, searchFlags: string, replace: string][];
-  };
   videoMap: {
     src: Map<string, VideoMapInfo>;
     json: Record<string, VideoMapInfo>;
@@ -42,12 +38,6 @@ const getDefault = <T extends TplCfgTypes>(
 
 export const DEFAULT_SETTINGS: MNCompSettings = {
   defaultDateFormat: "YY-MM-DD HH:mm",
-  textPostProcess: [
-    [/ {2,}/g, " "],
-    [/^[;,. ]+|[;,. ]+$|\B | \B/g, ""],
-    [/〜/g, "~"],
-    [/[“”„‟〝〞〟＂]/g, '"'],
-  ],
   templates: {
     note: getDefault<"note">(
       {
@@ -102,20 +92,6 @@ type CvtMap = {
 };
 
 const cvtFunc: CvtMap = {
-  textPostProcess: {
-    toJSON: (src) =>
-      src.reduce<PatchJSON["textPostProcess"]["json"]>((prev, arr) => {
-        const [regex, replace] = arr;
-        prev.push([regex.source, regex.flags, replace]);
-        return prev;
-      }, []),
-    fromJSON: (json) =>
-      json.reduce<PatchJSON["textPostProcess"]["src"]>((prev, arr) => {
-        const [pattern, searchFlags, replace] = arr;
-        prev.push([new RegExp(pattern, searchFlags), replace]);
-        return prev;
-      }, []),
-  },
   videoMap: {
     toJSON: (src) => Object.fromEntries(src),
     fromJSON: (json) => new Map(Object.entries(json)),
@@ -175,11 +151,6 @@ export async function loadSettings(this: MNComp) {
     Record<keyof MNCompSettings, unknown>
   > | null;
   if (raw) {
-    if (raw.textPostProcess) {
-      raw.textPostProcess = cvtFunc.textPostProcess.fromJSON(
-        raw.textPostProcess as PatchJSON["textPostProcess"]["json"],
-      );
-    }
     if (raw.videoMap) {
       raw.videoMap = cvtFunc.videoMap.fromJSON(
         raw.videoMap as PatchJSON["videoMap"]["json"],
@@ -199,9 +170,6 @@ export async function loadSettings(this: MNComp) {
 
 export async function saveSettings(this: MNComp) {
   const src = this.settings;
-  if (src.textPostProcess) {
-    src.textPostProcess = toJSONPatch(src.textPostProcess, "textPostProcess");
-  }
   if (src.videoMap) {
     src.videoMap = toJSONPatch(src.videoMap, "videoMap");
   }

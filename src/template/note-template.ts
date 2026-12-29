@@ -64,7 +64,6 @@ export const NoteViewKeys = {
   comment: getViewKeys<
     keyof NonTypeProps<Comment, ((...args: never[]) => unknown) | boolean>
   >({
-    Process: null,
     Text: null,
     Media: null,
     SrcLink: null,
