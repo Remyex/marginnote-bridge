@@ -1,4 +1,3 @@
-import { ReturnBody } from "@aidenlx/obsidian-bridge";
 import {
   addIcon,
   Editor,
@@ -7,6 +6,7 @@ import {
   Menu,
   Plugin,
 } from "obsidian";
+import { SupportedReturnBody } from "./typings/tpl-cfg";
 import { MNCompSettingTab } from "./setting-tab";
 import {
   DEFAULT_SETTINGS,
@@ -15,14 +15,10 @@ import {
   saveSettings,
 } from "./settings";
 
-import aliasBelowH1 from "./controls/heading-alias";
 import MNDataHandler from "./handlers/mn-data-handler";
 import icons from "./icons";
-import { MacroHandler, registerMacroCmd } from "./macros/macro-handler";
-import { setAutoPaste } from "./receivers/autopaste";
 import InputListener from "./receivers/input-handler";
 import setInsertData from "./receivers/insert";
-import setupToSrcTools from "./to-src";
 
 export default class MNComp extends Plugin {
   settings: MNCompSettings = DEFAULT_SETTINGS;
@@ -44,26 +40,10 @@ export default class MNComp extends Plugin {
     setInsertData(this);
 
     this.registerEditorMenu();
-    setAutoPaste(this);
-    this.addCommand({
-      id: "getMeta",
-      name: "get Metadata from MarginNote notes",
-      editorCallback: (_editor, view) => {
-        void this.mnHandler.importMeta(view);
-      },
-    });
-    registerMacroCmd.call(this);
-
-    // Enable GUI Modification
-    if (this.settings.aliasBelowH1)
-      this.registerMarkdownPostProcessor(aliasBelowH1(this));
-    setupToSrcTools(this);
 
     // URL Scheme handlers
     this.registerObsidianProtocolHandler("mncomp", (params) => {
-      if (params.macros) MacroHandler.call(this, params);
-      else if (params.version)
-        this.inputListener.trigger("url-recieved", params);
+      if (params.version) this.inputListener.trigger("url-recieved", params);
     });
   }
 
@@ -71,7 +51,7 @@ export default class MNComp extends Plugin {
     const populateMenu = (
       menu: Menu,
       view: MarkdownView | MarkdownFileInfo,
-      data: ReturnBody,
+      data: SupportedReturnBody,
     ) => {
       const templates = this.settings.templates[data.type],
         getClickHandler = (tpl: string) => () => {

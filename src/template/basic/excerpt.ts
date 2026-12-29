@@ -7,11 +7,6 @@ export default class Excerpt {
     public Pic: string | undefined,
   ) {}
 
-  /** use processed text */
-  get Process(): Excerpt {
-    this.Text && this.Text.Process;
-    return this;
-  }
   get PicFirst(): Excerpt {
     this.textFirst = false;
     return this;

@@ -10,7 +10,7 @@ export const InsertTo = (
   let pos: EditorPosition;
 
   if (Number.isInteger(posOrLine) && (Number.isInteger(ch) || ch === Infinity))
-    pos = { line: <number>posOrLine, ch: <number>ch };
+    pos = { line: posOrLine as number, ch: ch as number };
   else if (isPos(posOrLine)) pos = posOrLine;
   else {
     console.error("posOrLine %o, ch %o", posOrLine, ch);
@@ -20,11 +20,12 @@ export const InsertTo = (
   cm.replaceRange(str, pos, pos);
 };
 
-const isPos = (obj: any): obj is EditorPosition => {
-  if (obj) {
+const isPos = (obj: unknown): obj is EditorPosition => {
+  if (typeof obj === "object" && obj !== null) {
     const { line, ch } = obj as EditorPosition;
     return Number.isInteger(line) && (Number.isInteger(ch) || ch === Infinity);
-  } else return false;
+  }
+  return false;
 };
 
 export const InsertToCursor = (str: string, cm: Editor, reset = false) => {
@@ -37,43 +38,5 @@ export const InsertToCursor = (str: string, cm: Editor, reset = false) => {
     const offsetBefore = cm.posToOffset(cursor);
     const posNow = cm.offsetToPos(offsetBefore + str.length);
     cm.setCursor(posNow);
-  }
-};
-
-/**
- *
- * @param cm
- * @param match
- * @param start
- * @returns -1 if no line matches
- */
-export const FindLine = (cm: Editor, match: RegExp, start = 0): number => {
-  for (let i = start; i < cm.lineCount(); i++) {
-    if (match.test(cm.getLine(i))) return i;
-  }
-  return -1;
-};
-
-export const SetLine = (cm: Editor, lineNum: number, text: string) => {
-  cm.replaceRange(
-    text,
-    { line: lineNum, ch: 0 },
-    { line: lineNum, ch: Infinity },
-  );
-};
-
-export const getStartIndexOfSel = (cm: Editor): number => {
-  // @ts-ignore
-  const from = cm.getCursor(true);
-  // @ts-ignore
-  const to = cm.getCursor(false);
-  return cm.posToOffset(getAheadPos(from, to));
-};
-
-const getAheadPos = (a: EditorPosition, b: EditorPosition) => {
-  if (a.line !== b.line) {
-    return a.line < b.line ? a : b;
-  } else {
-    return a.ch < b.ch ? a : b;
   }
 };

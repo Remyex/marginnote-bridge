@@ -82,7 +82,7 @@ export default abstract class Template<T extends TplCfgTypes> {
       : undefined;
   }
   protected getText(str: string | undefined, html?: boolean) {
-    return Text.getInst(str, this.plugin, html);
+    return Text.getInst(str, html);
   }
 
   protected renderTemplate = <V>(
