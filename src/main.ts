@@ -15,7 +15,6 @@ import {
   saveSettings,
 } from "./settings";
 
-import aliasBelowH1 from "./controls/heading-alias";
 import MNDataHandler from "./handlers/mn-data-handler";
 import icons from "./icons";
 import { setAutoPaste } from "./receivers/autopaste";
@@ -50,10 +49,6 @@ export default class MNComp extends Plugin {
         void this.mnHandler.importMeta(view);
       },
     });
-
-    // Enable GUI Modification
-    if (this.settings.aliasBelowH1)
-      this.registerMarkdownPostProcessor(aliasBelowH1(this));
 
     // URL Scheme handlers
     this.registerObsidianProtocolHandler("mncomp", (params) => {
