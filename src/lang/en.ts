@@ -3,8 +3,6 @@ const dict = {
     insert2doc: "Insert MarginNote Data to Active Note",
     insert2doc_tpl:
       "{{data_type}}({{tplName}} Template): Insert to Active Note",
-    auto_paste:
-      "Toggle Auto Paste (Insert Recieved MarginNote Data to Active Note Automatically)",
   },
   notice: {
     error: {
@@ -24,7 +22,6 @@ const dict = {
       date_format_desc:
         "All time-related variable in the template file will be rendered in this format",
       check_details: "Check here for more details",
-      autopaste_only_note: "Only import note when auto-pasting",
     },
     tpl_cfg: {
       heading: "Templates",

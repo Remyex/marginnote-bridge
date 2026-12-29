@@ -17,7 +17,6 @@ import {
 
 import MNDataHandler from "./handlers/mn-data-handler";
 import icons from "./icons";
-import { setAutoPaste } from "./receivers/autopaste";
 import InputListener from "./receivers/input-handler";
 import setInsertData from "./receivers/insert";
 
@@ -41,7 +40,6 @@ export default class MNComp extends Plugin {
     setInsertData(this);
 
     this.registerEditorMenu();
-    setAutoPaste(this);
 
     // URL Scheme handlers
     this.registerObsidianProtocolHandler("mncomp", (params) => {

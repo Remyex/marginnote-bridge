@@ -45,7 +45,6 @@ export class MNCompSettingTab extends PluginSettingTab {
       .setName(t("settings.general.heading"))
       .setHeading();
     this.dateFormat();
-    this.autoPaste();
   }
   dateFormat() {
     new Setting(this.containerEl)
@@ -69,18 +68,6 @@ export class MNCompSettingTab extends PluginSettingTab {
           .setValue(this.plugin.settings.defaultDateFormat)
           .onChange(debounce(onChange, 500, true));
       });
-  }
-  autoPaste() {
-    new Setting(this.containerEl)
-      .setName(t("settings.general.autopaste_only_note"))
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.autopasteOnlyNote)
-          .onChange(async (val) => {
-            this.plugin.settings.autopasteOnlyNote = val;
-            await this.plugin.saveSettings();
-          }),
-      );
   }
 
   templates() {
