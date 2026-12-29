@@ -66,8 +66,7 @@ export default class MNComp extends Plugin {
             tplName: tpl,
           });
         };
-      const subMenu = new Menu();
-      let hasSub = false;
+      const unpinned: string[] = [];
       for (const [name, tpl] of templates.cfgs) {
         if (tpl.pin) {
           menu.addItem((item) =>
@@ -77,27 +76,37 @@ export default class MNComp extends Plugin {
               .onClick(getClickHandler(name)),
           );
         } else {
-          hasSub = true;
-          subMenu.addItem((item) => {
-            item.setTitle(`${name}`).onClick(getClickHandler(name));
-            item.iconEl.parentElement?.removeChild(item.iconEl);
-          });
+          unpinned.push(name);
         }
       }
-      if (hasSub)
-        menu.addItem((item) =>
-          item
-            .setTitle(`${data.type}: ...`)
-            .setIcon("mn-fill")
-            .onClick((evt) => {
+      if (unpinned.length > 0) {
+        const populateSubMenu = (subMenu: Menu) => {
+          subMenu.setNoIcon();
+          for (const name of unpinned) {
+            subMenu.addItem((subItem) =>
+              subItem.setTitle(name).onClick(getClickHandler(name)),
+            );
+          }
+        };
+
+        menu.addItem((item) => {
+          item.setTitle(`${data.type}: ...`).setIcon("mn-fill");
+          if (typeof item.setSubmenu === "function") {
+            populateSubMenu(item.setSubmenu());
+          } else {
+            const subMenu = new Menu();
+            populateSubMenu(subMenu);
+            item.onClick((evt) => {
               if (evt instanceof MouseEvent) {
                 subMenu.showAtMouseEvent(evt);
               } else {
                 const rect = item.iconEl.getBoundingClientRect();
                 subMenu.showAtPosition({ x: rect.left, y: rect.bottom });
               }
-            }),
-        );
+            });
+          }
+        });
+      }
     };
     const onEditorMenu = (
       menu: Menu,

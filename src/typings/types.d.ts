@@ -4,6 +4,7 @@ import "obsidian";
 declare module "obsidian" {
   interface MenuItem {
     iconEl: HTMLDivElement;
+    setSubmenu?(): Menu;
   }
   interface Vault {
     getAvailablePathForAttachments(
