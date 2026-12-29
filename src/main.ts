@@ -18,7 +18,7 @@ import {
 import MNDataHandler from "./handlers/mn-data-handler";
 import icons from "./icons";
 import InputListener from "./receivers/input-handler";
-import setInsertData from "./receivers/insert";
+import setInsertData, { syncTemplateCommands } from "./receivers/insert";
 
 export default class MNComp extends Plugin {
   settings: MNCompSettings = DEFAULT_SETTINGS;
@@ -26,8 +26,14 @@ export default class MNComp extends Plugin {
   inputListener = new InputListener(this);
   mnHandler = new MNDataHandler(this);
 
+  private registeredTplCmdIds = new Set<string>();
+
   loadSettings = loadSettings.bind(this);
   saveSettings = saveSettings.bind(this);
+
+  syncTemplateCommands(): void {
+    syncTemplateCommands(this, this.registeredTplCmdIds);
+  }
 
   async onload() {
     icons.forEach((params) => addIcon(...params));

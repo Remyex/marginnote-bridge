@@ -5,6 +5,48 @@ import MNComp from "../main";
 import { DEFAULT_TPL_NAME } from "../settings";
 import { TplCfgTypes } from "../typings/tpl-cfg";
 
+const getTemplateCommandId = (type: TplCfgTypes, name: string): string =>
+  `mn-insert2doc-${type}-${name}`;
+
+export const syncTemplateCommands = (
+  plugin: MNComp,
+  registeredIds: Set<string>,
+): void => {
+  const insertToNote = plugin.mnHandler.insertToNote.bind(plugin.mnHandler);
+  const { templates } = plugin.settings;
+  const desired = new Map<string, { type: TplCfgTypes; name: string }>();
+
+  for (const key of Object.keys(templates)) {
+    const type = key as TplCfgTypes;
+    for (const [name, cfg] of templates[type].cfgs.entries()) {
+      if (!cfg.cmd) continue;
+      desired.set(getTemplateCommandId(type, name), { type, name });
+    }
+  }
+
+  for (const id of Array.from(registeredIds)) {
+    if (!desired.has(id)) {
+      plugin.removeCommand(id);
+      registeredIds.delete(id);
+    }
+  }
+
+  for (const [id, { type, name }] of desired.entries()) {
+    if (registeredIds.has(id)) continue;
+    plugin.addCommand({
+      id,
+      name: t("cmd.insert2doc_tpl", {
+        tplName: name,
+        data_type: t(`settings.tpl_cfg.headings.${type}`),
+      }),
+      editorCallback: (_e, view) => {
+        void insertToNote(view, { target: type, tplName: name });
+      },
+    });
+    registeredIds.add(id);
+  }
+};
+
 const setInsertData = (plugin: MNComp): void => {
   const { workspace } = plugin.app,
     insertToNote = plugin.mnHandler.insertToNote.bind(plugin.mnHandler),
@@ -15,6 +57,7 @@ const setInsertData = (plugin: MNComp): void => {
   // setPastedHandler
   plugin.registerEvent(
     workspace.on("editor-paste", (evt, _editor, view) => {
+      if (evt.defaultPrevented) return;
       if (
         // plain text only to avoid breaking html->md
         equal(evt.clipboardData?.types, ["text/plain"]) &&
@@ -37,23 +80,7 @@ const setInsertData = (plugin: MNComp): void => {
       void insertToNote(view);
     },
   });
-  const { templates } = plugin.settings;
-  for (const key of Object.keys(templates)) {
-    const type = key as TplCfgTypes;
-    for (const [name, cfg] of templates[type].cfgs.entries()) {
-      if (!cfg.cmd) continue;
-      plugin.addCommand({
-        id: `mn-insert2doc-${type}-${name}`,
-        name: t("cmd.insert2doc_tpl", {
-          tplName: name,
-          data_type: t(`settings.tpl_cfg.headings.${type}`),
-        }),
-        editorCallback: (_e, view) => {
-          void insertToNote(view, { target: type, tplName: name });
-        },
-      });
-    }
-  }
+  plugin.syncTemplateCommands();
 };
 
 export default setInsertData;
