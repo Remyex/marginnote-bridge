@@ -18,7 +18,6 @@ import {
 import aliasBelowH1 from "./controls/heading-alias";
 import MNDataHandler from "./handlers/mn-data-handler";
 import icons from "./icons";
-import { MacroHandler, registerMacroCmd } from "./macros/macro-handler";
 import { setAutoPaste } from "./receivers/autopaste";
 import InputListener from "./receivers/input-handler";
 import setInsertData from "./receivers/insert";
@@ -52,7 +51,6 @@ export default class MNComp extends Plugin {
         void this.mnHandler.importMeta(view);
       },
     });
-    registerMacroCmd.call(this);
 
     // Enable GUI Modification
     if (this.settings.aliasBelowH1)
@@ -61,9 +59,7 @@ export default class MNComp extends Plugin {
 
     // URL Scheme handlers
     this.registerObsidianProtocolHandler("mncomp", (params) => {
-      if (params.macros) MacroHandler.call(this, params);
-      else if (params.version)
-        this.inputListener.trigger("url-recieved", params);
+      if (params.version) this.inputListener.trigger("url-recieved", params);
     });
   }
 
