@@ -1,29 +1,35 @@
-import { createInstance, type i18n } from "i18next";
-
 import en from "./en";
 
-const resources: Record<"en", { default: Dict }> = {
-  en: { default: en },
+const lookup = (key: string): string => {
+  let current: unknown = en;
+  for (const part of key.split(".")) {
+    if (
+      typeof current === "object" &&
+      current !== null &&
+      part in current
+    ) {
+      current = (current as Record<string, unknown>)[part];
+    } else {
+      return key;
+    }
+  }
+  return typeof current === "string" ? current : key;
 };
 
-const rawLang: unknown = localStorage.getItem("language");
-const lng = typeof rawLang === "string" ? rawLang : "en";
+const tImpl = (
+  key: string,
+  options?: Record<string, string>,
+): string => {
+  const template = lookup(key);
+  if (!options) return template;
+  return template.replace(/\{\{(\w+)\}\}/g, (match, name: string) =>
+    Object.prototype.hasOwnProperty.call(options, name)
+      ? options[name] ?? match
+      : match,
+  );
+};
 
-const instance = createInstance(
-  {
-    lng,
-    fallbackLng: "en",
-    ns: ["default"],
-    defaultNS: "default",
-    interpolation: { escapeValue: true, skipOnVariables: true },
-    // debug: true,
-    resources,
-  },
-  (err) => {
-    if (err) console.error(err);
-  },
-) as Omit<i18n, "t"> & { t: TFunction };
-const t = instance.t.bind(instance);
+const t = tImpl as TFunction;
 export default t;
 
 export type Dict = UnConst<typeof en>;
@@ -46,48 +52,13 @@ export type TFunction = <
   options?: I,
 ) => Interpolate<Return, I> extends never ? ReturnRaw : ReturnIP;
 
-export type TFunctionFull = <
-  P extends DeepKeysFull<DictConst>,
-  ReturnRaw extends GetDictValueFull<P, DictConst>,
-  Return extends ReturnRaw extends string ? ReturnRaw : "",
-  I extends Record<Keys<Return>[number], string>,
-  ReturnIP extends Interpolate<Return, I>,
->(
-  p: P,
-  options?: I,
-) => Interpolate<Return, I> extends never ? ReturnRaw : ReturnIP;
-
-type GetDictValueFull<T extends string, O> = T extends `${infer A}.${infer B}`
-  ? A extends keyof O
-    ? GetDictValueFull<B, O[A]>
-    : never
-  : T extends keyof O
-  ? O[T]
-  : never;
-
-type DeepKeysFull<T> = T extends object
-  ? {
-      [K in keyof T]-?:
-        | `${K & string}`
-        | Concat<K & string, DeepKeysFull<T[K]>>;
-    }[keyof T]
-  : "";
-
-type DeepLeafKeys<T> = T extends object
-  ? { [K in keyof T]-?: Concat<K & string, DeepKeysFull<T[K]>> }[keyof T]
-  : "";
-
-type Concat<K extends string, P extends string> = `${K}${"" extends P
-  ? ""
-  : "."}${P}`;
-
 type GetDictValue<T extends string, O> = T extends `${infer A}.${infer B}`
   ? A extends keyof O
     ? GetDictValue<B, O[A]>
     : never
   : T extends keyof O
-  ? O[T]
-  : never;
+    ? O[T]
+    : never;
 
 // T is the dictionary, S is the next string part of the object property path
 // If S does not match dict shape, return its next expected properties
@@ -97,16 +68,16 @@ type DeepKeys<T, S extends string> = T extends object
       ? `${I1}.${DeepKeys<T[I1], I2>}`
       : keyof T & string
     : S extends keyof T
-    ? `${S}`
-    : keyof T & string
+      ? `${S}`
+      : keyof T & string
   : "";
 
 // retrieves all variable placeholder names as tuple
 type Keys<S extends string> = S extends ""
   ? []
-  : S extends `${infer _}{{${infer B}}}${infer C}`
-  ? [B, ...Keys<C>]
-  : [];
+  : S extends `${string}{{${infer B}}}${infer C}`
+    ? [B, ...Keys<C>]
+    : [];
 
 // substitutes placeholder variables with input values
 type Interpolate<
@@ -115,17 +86,5 @@ type Interpolate<
 > = S extends ""
   ? ""
   : S extends `${infer A}{{${infer B}}}${infer C}`
-  ? `${A}${I[Extract<B, keyof I>]}${Interpolate<C, I>}`
-  : S;
-
-// Example
-// type Dict = { key: "yeah, {{what}} is {{how}}" };
-// type KeysDict = Keys<Dict["key"]>; // type KeysDict = ["what", "how"]
-// type I1 = Interpolate<Dict["key"], { what: "i18next"; how: "great" }>;
-// type I1 = "yeah, i18next is great"
-
-// implementation omitted here
-// declare function t<
-//   K extends keyof Dict,
-//   I extends Record<Keys<Dict[K]>[number], string>,
-// >(k: K, args: I): Interpolate<Dict[K], I>;
+    ? `${A}${I[Extract<B, keyof I>]}${Interpolate<C, I>}`
+    : S;

@@ -33,7 +33,6 @@
 		"gray-matter": "^4.0.3",
 		"html-escaper": "^3.0.3",
 		"html-to-text": "^8.0.0",
-		"i18next": "^21.3.3",
 		"jiti": "^2.6.1",
 		"lodash-es": "^4.17.21",
 		"mustache": "^4.2.0",

@@ -1,7 +1,6 @@
 import { TFile } from "obsidian";
 import "obsidian";
 
-import { i18n } from "i18next";
 declare module "obsidian" {
   interface MenuItem {
     iconEl: HTMLDivElement;
@@ -19,8 +18,4 @@ declare module "obsidian" {
   interface Menu {
     select(index: number): void;
   }
-}
-
-declare global {
-  const i18next: i18n;
 }
