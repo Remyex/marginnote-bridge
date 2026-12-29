@@ -1,12 +1,10 @@
 import assertNever from "assert-never";
-import equal from "fast-deep-equal/es6";
 import { EditorPosition, MarkdownFileInfo, MarkdownView, Notice } from "obsidian";
 
 import { InsertToCursor } from "../cm-tools";
 import t from "../lang/helper";
 import MNComp from "../main";
 import { DEFAULT_TPL_NAME } from "../settings";
-import Link from "../template/basic/link";
 import NoteTemplate from "../template/note-template";
 import { NoTplFoundError, RenderError } from "../template/template";
 import TocTemplate from "../template/toc-template";
@@ -122,25 +120,6 @@ export default class MNDataHandler {
     else throw new MNDataHandlerErr(ErrType.NoMNData);
   }
 
-  private refCallback =
-    (view: MarkdownView | MarkdownFileInfo) => (refSource: string) => {
-      const editor = view.editor;
-      if (!editor) return;
-      const cursor = editor.getCursor();
-      // insert to last line
-      const last = editor.lastLine(),
-        toInsert = Link.getToInsertLast(
-          editor.getRange(
-            { line: last - 3 > 0 ? last - 3 : 0, ch: 0 },
-            { line: last, ch: Infinity },
-          ),
-          refSource,
-        );
-      editor.replaceRange(toInsert, { line: last, ch: Infinity });
-      // resume cursor
-      if (!equal(cursor, editor.getCursor())) editor.setCursor(cursor);
-    };
-
   async previewWith(
     type: TplCfgTypes,
     tplName: string,
@@ -173,7 +152,6 @@ export default class MNDataHandler {
       tplName: string;
     },
     callbacks?: Parameters<typeof handleError>[1],
-    refSourceToBottom = true,
   ): Promise<void> {
     try {
       if (!view) {
@@ -183,9 +161,6 @@ export default class MNDataHandler {
       }
       const editor = view.editor;
       if (!editor) throw new MNDataHandlerErr(ErrType.NoMDView);
-      const refCallback = refSourceToBottom
-        ? this.refCallback(view)
-        : undefined;
 
       let body: SupportedReturnBody, templateName: string;
       if (data) {
@@ -204,7 +179,7 @@ export default class MNDataHandler {
       let template: string;
       switch (body.type) {
         case "note":
-          template = await this.note.render(body, templateName, refCallback);
+          template = await this.note.render(body, templateName);
           break;
         case "toc":
           template = this.toc.render(body, templateName);

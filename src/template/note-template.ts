@@ -156,7 +156,6 @@ export default class NoteTemplate extends Template<"note"> {
     note: Note,
     bookMap: Record<string, Book>,
     mediaMap: Record<string, string>,
-    refCallback?: (refSource: string) => unknown,
   ): Omit<BodyRec, "Comments"> {
     const Page = toPage(note),
       { noteTitle, createDate, modifiedDate, docMd5: DocMd5, noteId } = note,
@@ -169,7 +168,7 @@ export default class NoteTemplate extends Template<"note"> {
       ...getTitleAliasesProps(noteTitle),
       Created: this.formatDate(createDate),
       Modified: this.formatDate(modifiedDate),
-      Link: Link.getInst({ id: noteId }, undefined, refCallback),
+      Link: Link.getInst({ id: noteId }),
       FilePath,
       DocTitle,
       DocMd5,
@@ -178,19 +177,13 @@ export default class NoteTemplate extends Template<"note"> {
     };
   }
 
-  prerender(
-    body: ReturnBody_Note,
-    tplName: string,
-    refCallback?: (refSource: string) => unknown,
-  ): string {
+  prerender(body: ReturnBody_Note, tplName: string): string {
     const templates = this.getTemplate(tplName);
 
     const { bookMap, mediaMap } = body;
-    let refSource = "";
-    refCallback = refCallback ?? ((ref: string) => (refSource = ref));
 
     const view: BodyRec = {
-        ...this.getBody(body.data, bookMap, mediaMap, refCallback),
+        ...this.getBody(body.data, bookMap, mediaMap),
         Comments: this.getComments(body),
       },
       parital: Partials = {
@@ -201,20 +194,12 @@ export default class NoteTemplate extends Template<"note"> {
           "{{/Comments}}",
         CmtBreak: "{{#Comments.length}}\n\n\n{{/Comments.length}}",
       };
-    let rendered: string;
     try {
-      rendered = this.renderTemplate(templates.body, view, parital);
+      return this.renderTemplate(templates.body, view, parital);
     } catch (error) {
       throw this.RenderError(error, tplName);
     }
-    if (refSource) {
-      rendered += Link.getToInsertLast(rendered, refSource);
-    }
-    return rendered;
   }
-  /**
-   * @param refCallback if not given, insert refSource to bottom of rendered text
-   */
   render(...args: Parameters<NoteTemplate["prerender"]>): Promise<string> {
     let prerender = this.prerender(...args);
     try {
