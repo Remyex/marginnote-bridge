@@ -50,7 +50,7 @@ export default class MNComp extends Plugin {
 
     // URL Scheme handlers
     this.registerObsidianProtocolHandler("mncomp", (params) => {
-      if (params.version) this.inputListener.trigger("url-recieved", params);
+      if (params.version) this.inputListener.trigger("url-received", params);
     });
   }
 

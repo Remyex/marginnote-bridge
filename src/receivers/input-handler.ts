@@ -17,7 +17,7 @@ import t from "../lang/helper";
 import { OBBRIDGE_MIN_VERSION } from "../misc";
 import { SupportedReturnBody } from "../typings/tpl-cfg";
 
-const RECIEVED_FLAG = "<!--MN_LINK_RECIEVED--->";
+const RECEIVED_FLAG = "<!--MN_LINK_RECEIVED--->";
 
 type DesktopClipboard = {
   readText: () => string | Promise<string>;
@@ -81,20 +81,20 @@ export default class InputListener extends Events {
       this.info = { kind: "clipboard", instance: resolveElectronClipboard() };
     } else {
       this.info = { kind: "url", paramsCache: null };
-      // insert recieved flag to clipboard and save val to cache
-      this.on("url-recieved", (params) => {
+      // insert received flag to clipboard and save val to cache
+      this.on("url-received", (params) => {
         if (!isCbInfo(this.info)) {
           this.info.paramsCache = params;
           if (navigator.clipboard?.writeText) {
             void navigator.clipboard
-              .writeText(RECIEVED_FLAG)
+              .writeText(RECEIVED_FLAG)
               .catch((error) => {
                 console.error("Failed to write clipboard flag:", error);
               });
           }
         } else {
           console.error(
-            "url-recieved triggered with invaild info, %o",
+            "url-received triggered with invalid info, %o",
             this.info,
           );
         }
@@ -159,7 +159,7 @@ export default class InputListener extends Events {
     const text =
       typeof input === "string" ? input : input.clipboardData?.getData("text");
     if (isCbInfo(this.info)) return !!text && isDataFromMN(text);
-    return !!text && text === RECIEVED_FLAG;
+    return !!text && text === RECEIVED_FLAG;
   }
 
   parseClipboardEvent(evt: ClipboardEvent): SupportedReturnBody | null {
@@ -170,7 +170,7 @@ export default class InputListener extends Events {
       this.desktopCache = { raw: text, body };
       return body;
     }
-    if (text === RECIEVED_FLAG) {
+    if (text === RECEIVED_FLAG) {
       if (this.info.paramsCache)
         return this.parse(this.info.paramsCache, false);
       new Notice("Flag in clipboard, no cache in info");
@@ -202,23 +202,6 @@ export default class InputListener extends Events {
     return this.desktopCache?.body ?? null;
   }
 
-  isDataAvailable(): boolean {
-    if (isCbInfo(this.info)) {
-      if (this.info.instance) {
-        try {
-          const res = this.info.instance.readText();
-          return typeof res === "string"
-            ? this.checkIsMNData(res)
-            : !!this.desktopCache?.body;
-        } catch {
-          return !!this.desktopCache?.body;
-        }
-      }
-      return !!this.desktopCache?.body;
-    }
-    return !!this.info.paramsCache;
-  }
-
   /** read from clipboard/cache */
   async readFromInput(silent = false): Promise<SupportedReturnBody | null> {
     if (isCbInfo(this.info)) {
@@ -236,7 +219,7 @@ export default class InputListener extends Events {
       return body;
     }
     const cbText = await this.readClipboardText();
-    if (cbText === RECIEVED_FLAG) {
+    if (cbText === RECEIVED_FLAG) {
       if (this.info.paramsCache)
         return this.parse(this.info.paramsCache, silent);
       if (!silent) new Notice("Flag in clipboard, no cache in info");
@@ -283,7 +266,7 @@ export default class InputListener extends Events {
   }
 
   on(
-    name: "url-recieved",
+    name: "url-received",
     callback: (params: ObsidianProtocolData) => void,
   ): EventRef;
   on(
@@ -300,9 +283,9 @@ export default class InputListener extends Events {
   ): EventRef {
     return super.on(name, callback as (...data: unknown[]) => unknown, ctx);
   }
-  trigger(name: "url-recieved", params: ObsidianProtocolData): void;
+  trigger(name: "url-received", params: ObsidianProtocolData): void;
   trigger(name: string, ...data: unknown[]): void {
-    if (name !== "url-recieved" || isDataFromMN(data[0] as ObsidianProtocolData))
+    if (name !== "url-received" || isDataFromMN(data[0] as ObsidianProtocolData))
       super.trigger(name, ...data);
   }
 }

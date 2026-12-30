@@ -13,7 +13,6 @@ import {
   AddForEachProp,
   getBookFromMap,
   getPageProps,
-  NonTypeProps,
   toPage,
 } from "../misc";
 import MNComp from "../main";
@@ -21,7 +20,7 @@ import Comment from "./basic/comment";
 import Excerpt from "./basic/excerpt";
 import Link from "./basic/link";
 import Query from "./basic/query";
-import Template, { getViewKeys, PHValMap } from "./template";
+import Template, { PHValMap } from "./template";
 
 type Partials = Record<"Comments" | "CmtBreak", string>;
 
@@ -69,46 +68,6 @@ type CommentRec =
       Link: Link | undefined;
       NoteId: string | undefined;
     };
-
-export const NoteViewKeys = {
-  partial: getViewKeys<keyof Partials>({
-    CmtBreak: null,
-    Comments: null,
-  }),
-  body: getViewKeys<Exclude<keyof BodyRec, "Comments">>({
-    Created: null,
-    Modified: null,
-    FilePath: null,
-    DocTitle: null,
-    DocMd5: null,
-    NoteId: null,
-    OriginNoteId: null,
-    Page: null,
-    StartPage: null,
-    EndPage: null,
-    RawTitle: null,
-    Title: null,
-    Aliases: null,
-    Link: null,
-    Excerpt: null,
-    Query: null,
-    hasSource: null,
-    MergedNotes: null,
-  }),
-  cmt_linked: getViewKeys<keyof Exclude<CommentRec, Comment>>({
-    Excerpt: null,
-    Link: null,
-    NoteId: null,
-  }),
-  comment: getViewKeys<
-    keyof NonTypeProps<Comment, ((...args: never[]) => unknown) | boolean>
-  >({
-    Text: null,
-    Media: null,
-    RefLink: null,
-    Link: null,
-  }),
-};
 
 const isVideo = (
   pic: excerptPic | excerptPic_video | undefined,

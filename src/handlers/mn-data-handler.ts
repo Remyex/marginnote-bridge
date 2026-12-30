@@ -101,14 +101,8 @@ export default class MNDataHandler {
   private toc = new TocTemplate(this.plugin);
 
   constructor(private plugin: MNComp) {}
-  private get settings() {
-    return this.plugin.settings;
-  }
   private get workspace() {
     return this.plugin.app.workspace;
-  }
-  private get metadataCache() {
-    return this.plugin.app.metadataCache;
   }
 
   private get activeMDView() {

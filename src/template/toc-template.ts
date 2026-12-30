@@ -4,7 +4,7 @@ import { AddForEachProp, getBookFromMap, getPageProps, toPage } from "../misc";
 import MNComp from "../main";
 import Link from "./basic/link";
 import Query from "./basic/query";
-import Template, { getViewKeys, PHValMap } from "./template";
+import Template, { PHValMap } from "./template";
 
 type TocRec = PHValMap<
   | "FilePath"
@@ -16,19 +16,6 @@ type TocRec = PHValMap<
   | "EndPage"
 > &
   AddForEachProp<{ Link: Link; Summary: TocItemSummary; Query: Query }>;
-
-export const TocViewKeys = getViewKeys<keyof TocRec>({
-  FilePath: null,
-  DocTitle: null,
-  DocMd5: null,
-  NoteId: null,
-  Page: null,
-  StartPage: null,
-  EndPage: null,
-  Link: null,
-  Summary: null,
-  Query: null,
-});
 
 export default class TocTemplate extends Template<"toc"> {
   private get indent(): string {
@@ -124,13 +111,5 @@ export class TocItemSummary {
 
   toString(): string {
     return this.Title || this.Excerpt || this.Comments || "";
-  }
-  static getSummary(toc: Toc) {
-    return (
-      toc.noteTitle?.trim() ||
-      toc.excerptText?.trim() ||
-      toc.notesText?.trim() ||
-      ""
-    );
   }
 }

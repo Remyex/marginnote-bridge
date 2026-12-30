@@ -6,11 +6,6 @@ export type AddForEachProp<T, A = undefined> = {
   [K in keyof T]: T[K] | A;
 };
 
-type NonTypePropNames<T, Target> = {
-  [K in NonNullable<keyof T>]: T[K] extends Target ? never : K;
-}[NonNullable<keyof T>];
-export type NonTypeProps<T, Target> = Pick<T, NonTypePropNames<T, Target>>;
-
 const isPosInteger = (num: unknown): num is number =>
   Number.isInteger(num) && (num as number) > 0;
 /** page info from mn data to page tuple */

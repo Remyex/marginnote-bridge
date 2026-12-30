@@ -9,10 +9,6 @@ import Text from "./basic/text";
 
 export type PHValMap<T extends string> = Record<T, string | undefined>;
 
-export const getViewKeys = <K extends string>(obj: Record<K, null>) => [
-  ...Object.keys(obj),
-];
-
 export default abstract class Template<T extends TplCfgTypes> {
   constructor(protected plugin: MNComp, private templateKey: T) {}
   protected getTplCfg(name: string) {
