@@ -119,9 +119,8 @@ export default class MNComp extends Plugin {
         populateMenu(menu, view, syncData);
         return;
       }
-      void this.inputListener.readFromInput().then((data) => {
-        if (data) populateMenu(menu, view, data);
-      });
+      // Refresh cache silently without mutating the already-open menu or spamming error notices
+      void this.inputListener.readFromInput(true);
     };
     this.registerEvent(this.app.workspace.on("editor-menu", onEditorMenu));
   }
