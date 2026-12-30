@@ -5,7 +5,7 @@ import {
   linkComment_pic,
   noteComment,
 } from "@alx-plugins/marginnote";
-import assertNever from "assert-never";
+import { TFile } from "obsidian";
 import replaceAsync from "string-replace-async";
 
 import AddNewVideo from "../handlers/add-new-video";
@@ -115,7 +115,8 @@ const isVideo = (
 ): pic is excerptPic_video => !!(pic as excerptPic_video)?.video;
 const isPic = (
   pic: excerptPic | excerptPic_video | undefined,
-): pic is excerptPic => !!pic && !(pic as excerptPic_video).video;
+): pic is excerptPic =>
+  !!pic && Boolean(pic.paint) && !(pic as excerptPic_video).video;
 
 type timeSpan = [start: string | undefined, end: string | undefined];
 export default class NoteTemplate extends Template<"note"> {
@@ -138,10 +139,15 @@ export default class NoteTemplate extends Template<"note"> {
         excerptPic: pic,
         excerptText: text,
       } = excerpt.note ?? {};
+    const picPH = this.getExcerptMediaPH(pic ?? picBak, mediaMap, [
+      startPos,
+      endPos,
+    ]);
     return new Excerpt(
       textFirst ?? false,
-      this.getText(text ?? textBak),
-      this.getExcerptMediaPH(pic ?? picBak, mediaMap, [startPos, endPos]),
+      this.getText(text || textBak),
+      picPH,
+      picPH === MISSING_IMAGE_PLACEHOLDER,
     );
   }
   private getComments(body: ReturnBody_Note): CommentRec[] | undefined {
@@ -149,14 +155,24 @@ export default class NoteTemplate extends Template<"note"> {
     const rawComments = body.data.comments as noteComment[] | undefined;
     if (!rawComments || !Array.isArray(rawComments) || rawComments.length === 0)
       return undefined;
-    return rawComments.map<CommentRec>((c) => {
+    const result: CommentRec[] = [];
+    for (const c of rawComments) {
       switch (c.type) {
         case "TextNote": // LinkedNote (mnUrl in c.text) or comment
-          return c.text?.startsWith("marginnote4app")
-            ? new Comment(Link.getInst(c.text), c.noteid)
-            : new Comment(this.getText(c.text), c.noteid);
+          result.push(
+            c.text?.startsWith("marginnote4app")
+              ? new Comment(Link.getInst(c.text), c.noteid)
+              : new Comment(this.getText(c.text), c.noteid),
+          );
+          break;
         case "HtmlNote": // if with noteid: from merged note
-          return new Comment(this.getText(c.html, true), c.noteid);
+          result.push(
+            new Comment(
+              c.html ? this.getText(c.html, true) : this.getText(c.text),
+              c.noteid,
+            ),
+          );
+          break;
         case "PaintNote": {
           let placeholder: string | undefined = undefined;
           if (c.paint) {
@@ -167,11 +183,13 @@ export default class NoteTemplate extends Template<"note"> {
             placeholder = "%% Some handwriting %%";
           }
 
-          return new Comment(placeholder, c.noteid);
+          result.push(new Comment(placeholder, c.noteid));
+          break;
         }
-        case "LinkNote":
+        case "LinkNote": {
           // Merged Note
-          if (!linkedNotes[c.noteid]) {
+          const linkedNote = linkedNotes?.[c.noteid];
+          if (!linkedNote) {
             console.error(
               "Cannot find merged note %s in %o",
               c.noteid,
@@ -180,10 +198,10 @@ export default class NoteTemplate extends Template<"note"> {
             );
           }
 
-          return {
+          result.push({
             Excerpt: this.getExcerpt(
               {
-                note: linkedNotes[c.noteid],
+                note: linkedNote,
                 picBak: (c as linkComment_pic).q_hpic,
                 textBak: c.q_htext,
               },
@@ -191,11 +209,19 @@ export default class NoteTemplate extends Template<"note"> {
             ),
             Link: Link.getInst({ id: c.noteid }),
             NoteId: c.noteid,
-          };
+          });
+          break;
+        }
         default:
-          assertNever(c);
+          console.warn(
+            "Unknown MarginNote comment type, skipping:",
+            (c as { type?: unknown })?.type,
+            c,
+          );
+          break;
       }
-    });
+    }
+    return result.length > 0 ? result : undefined;
   }
   private getNoteMeta(
     note: Note | undefined,
@@ -332,13 +358,15 @@ export default class NoteTemplate extends Template<"note"> {
     }
   }
   async render(
-    ...args: Parameters<NoteTemplate["prerender"]>
+    body: ReturnBody_Note,
+    tplName: string,
+    targetFile?: TFile | null,
   ): Promise<string> {
-    const prerender = this.prerender(...args);
+    const prerender = this.prerender(body, tplName);
     try {
-      return await this.importAttachments(prerender, args[0]);
+      return await this.importAttachments(prerender, body, targetFile);
     } catch (error) {
-      throw this.RenderError(error, args[1]);
+      throw this.RenderError(error, tplName);
     }
   }
 
@@ -349,8 +377,10 @@ export default class NoteTemplate extends Template<"note"> {
     timeSpan?: timeSpan,
   ): string | undefined {
     if (!excerptPic) return undefined;
-    else if (isPic(excerptPic) && mediaMap[excerptPic.paint]) {
-      return getPlaceholder("pic", excerptPic.paint);
+    else if (isPic(excerptPic)) {
+      return mediaMap[excerptPic.paint]
+        ? getPlaceholder("pic", excerptPic.paint)
+        : MISSING_IMAGE_PLACEHOLDER;
     } else if (isVideo(excerptPic)) {
       const { video: videoMd5, paint: SnapshotMd5 } = excerptPic,
         getHash = () => {
@@ -368,17 +398,24 @@ export default class NoteTemplate extends Template<"note"> {
   async importAttachments(
     rendered: string,
     body: ReturnBody_Note,
+    targetFile?: TFile | null,
   ): Promise<string> {
-    const { mediaMap, bookMap } = body,
+    const sourcePath = targetFile?.path,
+      { mediaMap, bookMap } = body,
       getPicLink = async (
         id: string,
         data: string,
         subpath?: string,
         alias?: string,
       ) => {
-        const file = await this.saveAttachment(data, id, "png");
+        const file = await this.saveAttachment(
+          data,
+          id,
+          "png",
+          targetFile ?? undefined,
+        );
         if (!file) return undefined;
-        return this.getFileLink(file, true, subpath, alias);
+        return this.getFileLink(file, true, subpath, alias, sourcePath);
       };
 
     return replaceAsync(rendered, PHRegex, async (_match, type, paramStr) => {
@@ -409,10 +446,15 @@ export default class NoteTemplate extends Template<"note"> {
               videoMd5,
             ).getLink();
           if (target) {
-            if (typeof target === "string")
-              return `![${srcName}](${target}${hash})`;
-            else {
-              return this.getFileLink(target, true, hash);
+            if (typeof target === "string") {
+              const safeAlt = srcName.replace(/[[\]]/g, "\\$&");
+              const rawUrl = target.includes("#")
+                ? target
+                : `${target}${hash}`;
+              const safeUrl = /\s|[()]/.test(rawUrl) ? `<${rawUrl}>` : rawUrl;
+              return `![${safeAlt}](${safeUrl})`;
+            } else {
+              return this.getFileLink(target, true, hash, undefined, sourcePath);
             }
           } else if ((data = mediaMap[SnapshotMd5])) {
             // fallback to snapshot
@@ -484,13 +526,17 @@ const getTitleAliasesProps = (
     };
 };
 
+const hasNonEmptyObj = (val: unknown): boolean =>
+  typeof val === "object" && val !== null && Object.keys(val).length > 0;
+
 const hasExcerptSource = (note: Note): boolean =>
   Boolean(
     toPage(note) ||
       note.startPos ||
       note.endPos ||
-      note.excerptPic ||
-      note.textHighlight,
+      (note.excerptPic &&
+        (note.excerptPic.paint || (note.excerptPic as excerptPic_video).video)) ||
+      hasNonEmptyObj(note.textHighlight),
   );
 
 const roundMs = (sec: number): number => Math.round(sec * 1000) / 1000;

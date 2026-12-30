@@ -124,7 +124,7 @@ const cvtFunc: CvtMap = {
         }
         const typedKey = cfgType as TplCfgTypes;
         const rawEntry = record[cfgType];
-        if (!rawEntry?.cfgs) continue;
+        if (!rawEntry?.cfgs || typeof rawEntry.cfgs !== "object") continue;
         const map = new Map<string, unknown>(Object.entries(rawEntry.cfgs));
         const defaultTpl =
           DEFAULT_SETTINGS.templates[typedKey].cfgs.get(DEFAULT_TPL_NAME);
@@ -153,30 +153,47 @@ const cvtFunc: CvtMap = {
         }
         result[cfgType] = { ...rawEntry, cfgs: map };
       }
+      for (const cfgType of Object.keys(
+        DEFAULT_SETTINGS.templates,
+      ) as TplCfgTypes[]) {
+        if (!result[cfgType]) {
+          result[cfgType] = cloneDeep(DEFAULT_SETTINGS.templates[cfgType]);
+        }
+      }
       return result as unknown as TemplateSettings["src"];
     },
   },
 };
 
 export async function loadSettings(this: MNComp) {
+  const defaults = cloneDeep(DEFAULT_SETTINGS);
   const raw = (await this.loadData()) as Partial<
     Record<keyof MNCompSettings, unknown>
   > | null;
   if (raw) {
-    if (raw.videoMap) {
-      raw.videoMap = cvtFunc.videoMap.fromJSON(
-        raw.videoMap as PatchJSON["videoMap"]["json"],
-      );
-    }
-    if (raw.templates) {
-      raw.templates = cvtFunc.templates.fromJSON(
-        raw.templates as PatchJSON["templates"]["json"],
-      );
-    }
+    const videoMap =
+      raw.videoMap && typeof raw.videoMap === "object"
+        ? cvtFunc.videoMap.fromJSON(
+            raw.videoMap as PatchJSON["videoMap"]["json"],
+          )
+        : defaults.videoMap;
+    const templates =
+      raw.templates && typeof raw.templates === "object"
+        ? cvtFunc.templates.fromJSON(
+            raw.templates as PatchJSON["templates"]["json"],
+          )
+        : defaults.templates;
+    const defaultDateFormat =
+      typeof raw.defaultDateFormat === "string"
+        ? raw.defaultDateFormat
+        : defaults.defaultDateFormat;
     this.settings = {
-      ...this.settings,
-      ...(raw as Partial<MNCompSettings>),
+      defaultDateFormat,
+      videoMap,
+      templates,
     };
+  } else {
+    this.settings = defaults;
   }
 }
 

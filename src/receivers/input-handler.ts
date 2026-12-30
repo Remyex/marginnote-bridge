@@ -85,7 +85,13 @@ export default class InputListener extends Events {
       this.on("url-recieved", (params) => {
         if (!isCbInfo(this.info)) {
           this.info.paramsCache = params;
-          void navigator.clipboard.writeText(RECIEVED_FLAG);
+          if (navigator.clipboard?.writeText) {
+            void navigator.clipboard
+              .writeText(RECIEVED_FLAG)
+              .catch((error) => {
+                console.error("Failed to write clipboard flag:", error);
+              });
+          }
         } else {
           console.error(
             "url-recieved triggered with invaild info, %o",
@@ -214,19 +220,26 @@ export default class InputListener extends Events {
   }
 
   /** read from clipboard/cache */
-  async readFromInput(): Promise<SupportedReturnBody | null> {
+  async readFromInput(silent = false): Promise<SupportedReturnBody | null> {
     if (isCbInfo(this.info)) {
       const text = await this.readClipboardText();
-      if (!text) return null;
-      const body = this.parse(text, false);
+      if (text === null) return null;
+      if (silent && this.desktopCache?.raw === text) {
+        return this.desktopCache.body;
+      }
+      if (!text) {
+        this.desktopCache = { raw: "", body: null };
+        return null;
+      }
+      const body = this.parse(text, silent);
       this.desktopCache = { raw: text, body };
       return body;
     }
     const cbText = await this.readClipboardText();
     if (cbText === RECIEVED_FLAG) {
       if (this.info.paramsCache)
-        return this.parse(this.info.paramsCache, false);
-      new Notice("Flag in clipboard, no cache in info");
+        return this.parse(this.info.paramsCache, silent);
+      if (!silent) new Notice("Flag in clipboard, no cache in info");
       return null;
     }
     return null;
