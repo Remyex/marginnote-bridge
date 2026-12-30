@@ -5,7 +5,6 @@ import {
   linkComment_pic,
   noteComment,
 } from "@alx-plugins/marginnote";
-import assertNever from "assert-never";
 import replaceAsync from "string-replace-async";
 
 import AddNewVideo from "../handlers/add-new-video";
@@ -149,14 +148,19 @@ export default class NoteTemplate extends Template<"note"> {
     const rawComments = body.data.comments as noteComment[] | undefined;
     if (!rawComments || !Array.isArray(rawComments) || rawComments.length === 0)
       return undefined;
-    return rawComments.map<CommentRec>((c) => {
+    const result: CommentRec[] = [];
+    for (const c of rawComments) {
       switch (c.type) {
         case "TextNote": // LinkedNote (mnUrl in c.text) or comment
-          return c.text?.startsWith("marginnote4app")
-            ? new Comment(Link.getInst(c.text), c.noteid)
-            : new Comment(this.getText(c.text), c.noteid);
+          result.push(
+            c.text?.startsWith("marginnote4app")
+              ? new Comment(Link.getInst(c.text), c.noteid)
+              : new Comment(this.getText(c.text), c.noteid),
+          );
+          break;
         case "HtmlNote": // if with noteid: from merged note
-          return new Comment(this.getText(c.html, true), c.noteid);
+          result.push(new Comment(this.getText(c.html, true), c.noteid));
+          break;
         case "PaintNote": {
           let placeholder: string | undefined = undefined;
           if (c.paint) {
@@ -167,7 +171,8 @@ export default class NoteTemplate extends Template<"note"> {
             placeholder = "%% Some handwriting %%";
           }
 
-          return new Comment(placeholder, c.noteid);
+          result.push(new Comment(placeholder, c.noteid));
+          break;
         }
         case "LinkNote":
           // Merged Note
@@ -180,7 +185,7 @@ export default class NoteTemplate extends Template<"note"> {
             );
           }
 
-          return {
+          result.push({
             Excerpt: this.getExcerpt(
               {
                 note: linkedNotes[c.noteid],
@@ -191,11 +196,18 @@ export default class NoteTemplate extends Template<"note"> {
             ),
             Link: Link.getInst({ id: c.noteid }),
             NoteId: c.noteid,
-          };
+          });
+          break;
         default:
-          assertNever(c);
+          console.warn(
+            "Unknown MarginNote comment type, skipping:",
+            (c as { type?: unknown })?.type,
+            c,
+          );
+          break;
       }
-    });
+    }
+    return result.length > 0 ? result : undefined;
   }
   private getNoteMeta(
     note: Note | undefined,
