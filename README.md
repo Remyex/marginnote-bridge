@@ -1,41 +1,40 @@
 # MarginNote Companion
 
-An Obsidian plugin to bridge MarginNote 4 and Obsidian.
+An Obsidian plugin to bridge MarginNote 4 / 5 and Obsidian.
 
-> Fork of [aidenlx/marginnote-companion](https://github.com/aidenlx/marginnote-companion), originally updated for MarginNote 4 by [pazerW/marginnote-companion](https://github.com/pazerW/marginnote-companion), and further maintained with Electron 44+ / modern Obsidian compatibility fixes.
+> Fork of [aidenlx/marginnote-companion](https://github.com/aidenlx/marginnote-companion), originally updated for MarginNote 4 by [pazerW/marginnote-companion](https://github.com/pazerW/marginnote-companion), and further maintained with Electron 44+ / modern Obsidian compatibility fixes, a rebuilt settings UI, and a trimmed feature set focused on importing notes and tables of contents.
 
 ![demo](assets/demo.webp)
 
 ## Features
 
-- Import notes and selections from MarginNote 4
-  - Support backlinks to MarginNote (`marginnote4app://`)
-  - Support excerpt image imports
-  - Support video note imports ([media-extended](https://github.com/aidenlx/media-extended) required)
-- Import note hierarchy tree / TOC from PDF
-- Multiple ways to quickly insert MarginNote data into an Obsidian note
-  - Paste directly in Obsidian after selecting in MarginNote (desktop)
-  - Insert via command (hotkey, mobile toolbar button, or gesture)
-  - Auto-paste: automatically insert into the active Obsidian note when selecting a note or PDF text in MarginNote 4
-- Mustache template support for notes, selections, and TOC
-  - Available via editor context menu
-  - Available via commands (when enabled per template)
-- Import metadata: convert MarginNote title-links to `aliases` in frontmatter, and add a source button/command to jump back to MarginNote
+- Import notes from MarginNote 4 / 5 (`obsidian-bridge`)
+  - Backlinks to MarginNote (`marginnote4app://`)
+  - Excerpt PNG image imports (reuses existing matching files instead of duplicating them)
+  - Video note imports with timestamped fragments (`#t=start,end`, [media-extended](https://github.com/aidenlx/media-extended) compatible), snapshot fallback, and a **Mapped videos** management list in settings
+- Import note hierarchy trees / TOC from PDF with editor-matched or custom indentation
+- Fast ways to insert MarginNote data into an Obsidian note
+  - Paste directly in Obsidian (`Cmd/Ctrl+V`) after selecting in MarginNote (desktop), automatically selecting the inserted block
+  - Editor context menu with pinned entries and a native hover submenu for unpinned templates
+  - General and per-template commands (synced live without reloading Obsidian) and hotkeys
+  - Mobile workflow via the `obsidian://mncomp` URL scheme
+- Customizable Mustache templates for notes and TOC
+  - Obsidian 1.13+ settings tab with dedicated template pages, full-width monospace editors, clickable placeholder chips, live date preview, duplicate/reset/delete modals, and clipboard preview modal
 
 ## How to use
 
-See the [MarginNote Companion wiki](https://github.com/aidenlx/marginnote-companion/wiki) for template syntax and usage details.
+See the [MarginNote Companion wiki](https://github.com/Remyanscar/marginnote-companion/wiki) for setup guides, template syntax, and recipes.
 
 ## Compatibility
 
-Requires **Obsidian v1.13.0+**.
+Requires **Obsidian v1.13.0+** and **`obsidian-bridge` v3.0.x+**.
 
 ## Installation
 
 Before installing this plugin:
 
 1. Download the latest `.mnaddon` installer for `obsidian-bridge` (MarginNote 4) from [pazerW/marginnote-companion releases](https://github.com/pazerW/marginnote-companion/releases).
-2. Install and enable `obsidian-bridge` in MarginNote 4 (select the bridge icon at the edge of the screen when a notebook or document is open).
+2. Install and enable `obsidian-bridge` in MarginNote 4 / 5 (select the bridge icon at the edge of the screen when a notebook or document is open).
 
 ### Manual installation
 
