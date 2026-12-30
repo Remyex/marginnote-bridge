@@ -23,10 +23,12 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
     return this.plugin.app.vault;
   }
   public async getLink(): Promise<string | TFile | null> {
+    if (!this.md5) return null;
     const val = this.videoMap.get(this.md5);
     if (val) {
       let file;
-      if (isUrl(val.mapTo)) return val.mapTo;
+      const trimmedMapTo = val.mapTo.trim();
+      if (isUrl(trimmedMapTo)) return trimmedMapTo;
       else if (
         (file = this.vault.getAbstractFileByPath(val.mapTo)) &&
         file instanceof TFile &&

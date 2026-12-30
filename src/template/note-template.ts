@@ -423,9 +423,14 @@ export default class NoteTemplate extends Template<"note"> {
               videoMd5,
             ).getLink();
           if (target) {
-            if (typeof target === "string")
-              return `![${srcName}](${target}${hash})`;
-            else {
+            if (typeof target === "string") {
+              const safeAlt = srcName.replace(/[[\]]/g, "\\$&");
+              const rawUrl = target.includes("#")
+                ? target
+                : `${target}${hash}`;
+              const safeUrl = /\s|[()]/.test(rawUrl) ? `<${rawUrl}>` : rawUrl;
+              return `![${safeAlt}](${safeUrl})`;
+            } else {
               return this.getFileLink(target, true, hash);
             }
           } else if ((data = mediaMap[SnapshotMd5])) {
