@@ -139,7 +139,7 @@ export default class NoteTemplate extends Template<"note"> {
       } = excerpt.note ?? {};
     return new Excerpt(
       textFirst ?? false,
-      this.getText(text ?? textBak),
+      this.getText(text || textBak),
       this.getExcerptMediaPH(pic ?? picBak, mediaMap, [startPos, endPos]),
     );
   }
