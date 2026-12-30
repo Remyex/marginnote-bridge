@@ -421,11 +421,11 @@ export class MNCompSettingTab extends PluginSettingTab {
           id: `${prefix}:field:${fieldKey}`,
           name: meta.name,
           desc: meta.desc,
-          aliases: meta.placeholders.map((p) => p.token),
+          aliases: meta.aliases,
           render: (setting) =>
             renderTemplateEditor(setting, {
               rows: meta.rows,
-              placeholders: meta.placeholders,
+              catalog: meta.catalog,
               getValue: () => {
                 const templates = cfg.templates as Record<string, string>;
                 return templates[fieldKey] ?? "";

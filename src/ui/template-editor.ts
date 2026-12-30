@@ -1,91 +1,32 @@
 import assertNever from "assert-never";
-import { Setting, setTooltip } from "obsidian";
+import { Menu, Setting, setIcon, setTooltip } from "obsidian";
 
 import t from "../lang/helper";
 import { Templates, TplCfgTypes } from "../typings/tpl-cfg";
-
-export interface PlaceholderSpec {
-  token: string;
-  hint: string;
-}
+import {
+  collectCatalogAliases,
+  getCatalogForField,
+  PlaceholderCatalog,
+  PlaceholderGroup,
+  PlaceholderSpec,
+  PlaceholderSubItem,
+} from "./placeholder-specs";
 
 export interface TemplateFieldMeta {
   name: string;
   desc: string;
   rows: number;
-  placeholders: PlaceholderSpec[];
+  catalog: PlaceholderCatalog;
+  aliases: string[];
 }
-
-const NOTE_BODY_PLACEHOLDERS: PlaceholderSpec[] = [
-  { token: "{{Title}}", hint: "Note title (before first semicolon)" },
-  { token: "{{Aliases}}", hint: "Title aliases (after semicolons)" },
-  { token: "{{Excerpt}}", hint: "Excerpt text and media" },
-  { token: "{{Link}}", hint: "MarginNote link (also {{Link.Url}})" },
-  { token: "{{> Comments}}", hint: "Render comments and merged notes" },
-  { token: "{{> CmtBreak}}", hint: "Blank lines before comments" },
-  {
-    token: "{{#MergedNotes}}{{/MergedNotes}}",
-    hint: "Iterate over metadata of each merged note (NoteId, DocTitle, DocMd5, Page, sameDoc, samePage, ...)",
-  },
-  { token: "{{Page}}", hint: "Page number or range (e.g. 1 or 26-30)" },
-  { token: "{{StartPage}}", hint: "Starting page number" },
-  { token: "{{EndPage}}", hint: "Ending page number" },
-  { token: "{{Query}}", hint: "Source metadata (e.g. {{Query.Page}})" },
-  {
-    token: "{{#hasSource}}{{/hasSource}}",
-    hint: "Section shown only when anchored to a PDF/video excerpt (negate with ^)",
-  },
-  { token: "{{DocTitle}}", hint: "Source document title" },
-  { token: "{{FilePath}}", hint: "Source document file path" },
-  { token: "{{DocMd5}}", hint: "Source document MD5 hash" },
-  { token: "{{NoteId}}", hint: "Unique MarginNote card ID (UUID)" },
-  {
-    token: "{{OriginNoteId}}",
-    hint: "Original source excerpt ID (when cloned/copied)",
-  },
-  { token: "{{RawTitle}}", hint: "Unmodified note title" },
-  { token: "{{Created}}", hint: "Creation date" },
-  { token: "{{Modified}}", hint: "Last modified date" },
-];
-
-const NOTE_COMMENT_PLACEHOLDERS: PlaceholderSpec[] = [
-  { token: "{{.}}", hint: "Full comment content" },
-  { token: "{{Text}}", hint: "Comment text" },
-  { token: "{{Media}}", hint: "Comment image or drawing" },
-  { token: "{{RefLink}}", hint: "Link referenced by a link comment" },
-  {
-    token: "{{^isLink}}{{/isLink}}",
-    hint: "Skip marginnote4app:// link comments (use # to match only link comments)",
-  },
-  {
-    token: "{{Link}}",
-    hint: "Source merged card link (empty on a card's own comments)",
-  },
-];
-
-const NOTE_MERGED_PLACEHOLDERS: PlaceholderSpec[] = [
-  { token: "{{Excerpt}}", hint: "Merged note excerpt" },
-  { token: "{{Link}}", hint: "MarginNote link (also {{Link.Url}})" },
-  { token: "{{NoteId}}", hint: "Unique merged card ID (UUID)" },
-];
-
-const TOC_ITEM_PLACEHOLDERS: PlaceholderSpec[] = [
-  { token: "{{Summary}}", hint: "Item summary (title, excerpt, or comments)" },
-  { token: "{{Link}}", hint: "MarginNote link (also {{Link.Url}})" },
-  { token: "{{Page}}", hint: "Page number or range (e.g. 1 or 26-30)" },
-  { token: "{{StartPage}}", hint: "Starting page number" },
-  { token: "{{EndPage}}", hint: "Ending page number" },
-  { token: "{{Query}}", hint: "Source metadata (e.g. {{Query.Page}})" },
-  { token: "{{DocTitle}}", hint: "Source document title" },
-  { token: "{{FilePath}}", hint: "Source document file path" },
-  { token: "{{DocMd5}}", hint: "Source document MD5 hash" },
-  { token: "{{NoteId}}", hint: "Unique MarginNote card ID (UUID)" },
-];
 
 export const getTemplateFieldMeta = (
   type: TplCfgTypes,
   fieldKey: string,
 ): TemplateFieldMeta => {
+  const catalog = getCatalogForField(type, fieldKey);
+  const aliases = collectCatalogAliases(catalog);
+
   if (type === "note") {
     const key = fieldKey as keyof Templates<"note">;
     switch (key) {
@@ -94,21 +35,24 @@ export const getTemplateFieldMeta = (
           name: t("settings.tpl_cfg.templates_name.note_body"),
           desc: t("settings.tpl_cfg.templates_desc.note_body"),
           rows: 10,
-          placeholders: NOTE_BODY_PLACEHOLDERS,
+          catalog,
+          aliases,
         };
       case "comment":
         return {
           name: t("settings.tpl_cfg.templates_name.note_comment"),
           desc: t("settings.tpl_cfg.templates_desc.note_comment"),
           rows: 5,
-          placeholders: NOTE_COMMENT_PLACEHOLDERS,
+          catalog,
+          aliases,
         };
       case "cmt_linked":
         return {
           name: t("settings.tpl_cfg.templates_name.note_cmt_linked"),
           desc: t("settings.tpl_cfg.templates_desc.note_cmt_linked"),
           rows: 5,
-          placeholders: NOTE_MERGED_PLACEHOLDERS,
+          catalog,
+          aliases,
         };
       default:
         return assertNever(key);
@@ -121,7 +65,8 @@ export const getTemplateFieldMeta = (
         name: t("settings.tpl_cfg.templates_name.toc_item"),
         desc: t("settings.tpl_cfg.templates_desc.toc_item"),
         rows: 4,
-        placeholders: TOC_ITEM_PLACEHOLDERS,
+        catalog,
+        aliases,
       };
     default:
       return assertNever(key);
@@ -130,20 +75,134 @@ export const getTemplateFieldMeta = (
 
 export interface TemplateEditorOptions {
   rows: number;
-  placeholders: PlaceholderSpec[];
+  catalog: PlaceholderCatalog;
   getValue: () => string;
   onSave: (value: string) => void;
 }
 
-const insertAtCursor = (textarea: HTMLTextAreaElement, token: string): void => {
-  const start = textarea.selectionStart ?? textarea.value.length;
-  const end = textarea.selectionEnd ?? start;
-  const next =
+interface SelectionRange {
+  start: number;
+  end: number;
+}
+
+const applyInsertion = (
+  textarea: HTMLTextAreaElement,
+  target: { insert?: string; wrap?: readonly [open: string, close: string] },
+  savedRange?: SelectionRange,
+): void => {
+  const start = savedRange?.start ?? textarea.selectionStart ?? textarea.value.length;
+  const end = savedRange?.end ?? textarea.selectionEnd ?? start;
+  const selected = textarea.value.slice(start, end);
+
+  if (target.wrap) {
+    const [open, close] = target.wrap;
+    const replacement = `${open}${selected}${close}`;
+    textarea.value =
+      textarea.value.slice(0, start) + replacement + textarea.value.slice(end);
+    textarea.focus();
+    if (selected.length > 0) {
+      textarea.setSelectionRange(
+        start + open.length,
+        start + open.length + selected.length,
+      );
+    } else {
+      const mid = start + open.length;
+      textarea.setSelectionRange(mid, mid);
+    }
+    return;
+  }
+
+  const token = target.insert ?? "";
+  textarea.value =
     textarea.value.slice(0, start) + token + textarea.value.slice(end);
-  textarea.value = next;
   const caret = start + token.length;
   textarea.focus();
   textarea.setSelectionRange(caret, caret);
+};
+
+const showSubItemsMenu = (
+  anchorEl: HTMLElement,
+  subItems: PlaceholderSubItem[],
+  onPick: (item: PlaceholderSubItem) => void,
+): void => {
+  const menu = new Menu();
+  menu.setNoIcon();
+
+  for (const sub of subItems) {
+    menu.addItem((mi) => {
+      mi.setTitle(
+        createFragment((frag) => {
+          const row = frag.createDiv({ cls: "mn-ph-menu-item" });
+          row.createSpan({ cls: "mn-ph-menu-token", text: sub.label });
+          row.createSpan({ cls: "mn-ph-menu-hint", text: sub.hint });
+        }),
+      );
+      if (sub.section) mi.setSection(sub.section);
+      mi.onClick(() => onPick(sub));
+    });
+  }
+
+  const rect = anchorEl.getBoundingClientRect();
+  menu.showAtPosition({ x: rect.left, y: rect.bottom + 4 });
+};
+
+const renderChip = (
+  parent: HTMLElement,
+  spec: PlaceholderSpec,
+  getTextarea: () => HTMLTextAreaElement | null,
+  commitValue: () => void,
+): void => {
+  const kind = spec.kind ?? "value";
+  const hasMenu = Boolean(spec.children && spec.children.length > 0);
+  const pill = parent.createDiv({
+    cls: [
+      "mn-ph-pill",
+      `is-${kind}`,
+      hasMenu ? "has-menu" : "",
+    ].filter(Boolean),
+  });
+
+  const mainBtn = pill.createEl("button", {
+    type: "button",
+    cls: "mn-ph-btn",
+    text: spec.label,
+  });
+  setTooltip(mainBtn, spec.hint, { placement: "top" });
+  mainBtn.addEventListener("mousedown", (evt) => {
+    evt.preventDefault();
+  });
+  mainBtn.addEventListener("click", () => {
+    const ta = getTextarea();
+    if (!ta) return;
+    applyInsertion(ta, spec);
+    commitValue();
+  });
+
+  if (hasMenu && spec.children) {
+    const children = spec.children;
+    const moreBtn = pill.createEl("button", {
+      type: "button",
+      cls: "mn-ph-more",
+      attr: { "aria-label": `Options for ${spec.label}` },
+    });
+    setIcon(moreBtn, "chevron-down");
+    setTooltip(moreBtn, spec.menuHint ?? "Show options", { placement: "top" });
+    moreBtn.addEventListener("mousedown", (evt) => {
+      evt.preventDefault();
+    });
+    moreBtn.addEventListener("click", () => {
+      const ta = getTextarea();
+      if (!ta) return;
+      const savedRange: SelectionRange = {
+        start: ta.selectionStart ?? ta.value.length,
+        end: ta.selectionEnd ?? ta.value.length,
+      };
+      showSubItemsMenu(pill, children, (picked) => {
+        applyInsertion(ta, picked, savedRange);
+        commitValue();
+      });
+    });
+  }
 };
 
 export const renderTemplateEditor = (
@@ -176,8 +235,11 @@ export const renderTemplateEditor = (
     saveTimer = window.setTimeout(flushSave, 250);
   };
 
+  const shell = setting.controlEl.createDiv({ cls: "mn-editor-shell" });
+
   setting.addTextArea((ta) => {
     textareaEl = ta.inputEl;
+    shell.appendChild(ta.inputEl);
     ta.setValue(options.getValue());
     ta.inputEl.rows = options.rows;
     ta.inputEl.spellcheck = false;
@@ -191,30 +253,70 @@ export const renderTemplateEditor = (
     ta.inputEl.addEventListener("blur", flushSave);
   });
 
-  if (options.placeholders.length > 0) {
-    const bar = setting.controlEl.createDiv({ cls: "mn-placeholder-bar" });
-    const label = bar.createSpan({
-      cls: "mn-placeholder-label",
-      text: t("settings.tpl_cfg.placeholders_label"),
-    });
-    setTooltip(label, t("settings.tpl_cfg.placeholders_hint"));
+  const renderGroups = (
+    container: HTMLElement,
+    groups: PlaceholderGroup[],
+    commitNow: () => void,
+  ): void => {
+    for (const group of groups) {
+      const row = container.createDiv({ cls: "mn-ph-row" });
+      row.createSpan({ cls: "mn-ph-group-label", text: group.label });
+      const list = row.createDiv({ cls: "mn-ph-list" });
+      for (const spec of group.items) {
+        renderChip(list, spec, () => textareaEl, commitNow);
+      }
+    }
+  };
 
-    const list = bar.createDiv({ cls: "mn-placeholder-list" });
-    for (const ph of options.placeholders) {
-      const chip = list.createEl("button", {
+  if (options.catalog.groups.length > 0 || options.catalog.scoped) {
+    const commitNow = () => {
+      if (!textareaEl) return;
+      pendingValue = textareaEl.value;
+      flushSave();
+    };
+
+    const toolbar = shell.createDiv({ cls: "mn-ph-toolbar" });
+    renderGroups(toolbar, options.catalog.groups, commitNow);
+
+    const scoped = options.catalog.scoped;
+    if (scoped) {
+      const drawer = toolbar.createDiv({ cls: "mn-ph-scoped" });
+      const header = drawer.createDiv({ cls: "mn-ph-scoped-header" });
+      const toggleBtn = header.createEl("button", {
         type: "button",
-        cls: "mn-placeholder-chip",
-        text: ph.token,
+        cls: "mn-ph-scoped-toggle",
       });
-      setTooltip(chip, ph.hint);
-      chip.addEventListener("mousedown", (evt) => {
+      const chevronEl = toggleBtn.createSpan({ cls: "mn-ph-scoped-chevron" });
+      setIcon(chevronEl, "chevron-right");
+      toggleBtn.createSpan({
+        cls: "mn-ph-scoped-title",
+        text: scoped.label,
+      });
+      setTooltip(toggleBtn, scoped.hint, { placement: "top" });
+
+      const initialOpen = options.getValue().includes(scoped.matchToken);
+      const setOpen = (open: boolean) => {
+        drawer.toggleClass("is-open", open);
+        toggleBtn.setAttr("aria-expanded", String(open));
+      };
+      setOpen(initialOpen);
+
+      const quickList = header.createDiv({ cls: "mn-ph-list" });
+      for (const item of scoped.headerItems) {
+        renderChip(quickList, item, () => textareaEl, () => {
+          commitNow();
+          setOpen(true);
+        });
+      }
+
+      const body = drawer.createDiv({ cls: "mn-ph-scoped-body" });
+      renderGroups(body, scoped.groups, commitNow);
+
+      toggleBtn.addEventListener("mousedown", (evt) => {
         evt.preventDefault();
       });
-      chip.addEventListener("click", () => {
-        if (!textareaEl) return;
-        insertAtCursor(textareaEl, ph.token);
-        pendingValue = textareaEl.value;
-        flushSave();
+      toggleBtn.addEventListener("click", () => {
+        setOpen(!drawer.hasClass("is-open"));
       });
     }
   }
