@@ -159,7 +159,12 @@ export default class NoteTemplate extends Template<"note"> {
           );
           break;
         case "HtmlNote": // if with noteid: from merged note
-          result.push(new Comment(this.getText(c.html, true), c.noteid));
+          result.push(
+            new Comment(
+              c.html ? this.getText(c.html, true) : this.getText(c.text),
+              c.noteid,
+            ),
+          );
           break;
         case "PaintNote": {
           let placeholder: string | undefined = undefined;
