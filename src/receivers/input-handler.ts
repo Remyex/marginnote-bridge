@@ -13,6 +13,7 @@ import {
   Plugin,
 } from "obsidian";
 
+import t from "../lang/helper";
 import { OBBRIDGE_MIN_VERSION } from "../misc";
 import { SupportedReturnBody } from "../typings/tpl-cfg";
 
@@ -235,7 +236,16 @@ export default class InputListener extends Events {
     src: string | ObsidianProtocolData,
     silent = false,
   ): SupportedReturnBody | null {
-    const result = typeof src === "string" ? JsonToObj(src) : UrlToObj(src);
+    let result: ReturnType<typeof JsonToObj> = null;
+    try {
+      result = typeof src === "string" ? JsonToObj(src) : UrlToObj(src);
+    } catch (error) {
+      if (!silent) {
+        new Notice(t("notice.error.invalid_payload"));
+        console.error("Failed to parse MarginNote data:", error);
+      }
+      return null;
+    }
     if (!result) return null;
     const verCompare = checkVersion(result[0], OBBRIDGE_MIN_VERSION);
     if (verCompare === null) {

@@ -120,8 +120,13 @@ export default class NoteTemplate extends Template<"note"> {
           return new Comment(this.getText(c.html, true), c.noteid);
         case "PaintNote": {
           let placeholder: string | undefined = undefined;
-          if (c.paint) placeholder = getPlaceholder("pic", c.paint);
-          else if (c.strokes) placeholder = "%% Some handwrittings %%";
+          if (c.paint) {
+            placeholder = mediaMap[c.paint]
+              ? getPlaceholder("pic", c.paint)
+              : MISSING_IMAGE_PLACEHOLDER;
+          } else if (c.strokes) {
+            placeholder = "%% Some handwriting %%";
+          }
 
           return new Comment(placeholder, c.noteid);
         }
@@ -129,7 +134,7 @@ export default class NoteTemplate extends Template<"note"> {
           // Merged Note
           if (!linkedNotes[c.noteid]) {
             console.error(
-              "Cannot find merged note %s in %o while fetching timeSpan for video",
+              "Cannot find merged note %s in %o",
               c.noteid,
               linkedNotes,
               body,
@@ -200,10 +205,12 @@ export default class NoteTemplate extends Template<"note"> {
       throw this.RenderError(error, tplName);
     }
   }
-  render(...args: Parameters<NoteTemplate["prerender"]>): Promise<string> {
-    let prerender = this.prerender(...args);
+  async render(
+    ...args: Parameters<NoteTemplate["prerender"]>
+  ): Promise<string> {
+    const prerender = this.prerender(...args);
     try {
-      return this.importAttachments(prerender, args[0]);
+      return await this.importAttachments(prerender, args[0]);
     } catch (error) {
       throw this.RenderError(error, args[1]);
     }
@@ -221,9 +228,12 @@ export default class NoteTemplate extends Template<"note"> {
     } else if (isVideo(excerptPic)) {
       const { video: videoMd5, paint: SnapshotMd5 } = excerptPic,
         getHash = () => {
-          if (!timeSpan || timeSpan.every((t) => !t)) return "";
+          if (!timeSpan) return "";
           const [start, end] = timeSpan.map(videoPosToSec);
-          return `#t=${start}${end ? "," + end : ""}`;
+          if (start === undefined && end === undefined) return "";
+          const startStr = start !== undefined ? `${roundMs(start)}` : "";
+          const endStr = end !== undefined ? `,${roundMs(end)}` : "";
+          return `#t=${startStr}${endStr}`;
         };
       return getPlaceholder("video", videoMd5, getHash(), SnapshotMd5);
     } else return undefined;
@@ -251,8 +261,10 @@ export default class NoteTemplate extends Template<"note"> {
         const params = paramStr.split("|");
         if (type === "pic" && params.length === 1 && params[0] !== undefined) {
           const picMd5 = params[0];
-          if ((data = mediaMap[picMd5]))
-            return (await getPicLink(picMd5, data)) ?? _match;
+          if ((data = mediaMap[picMd5])) {
+            return (await getPicLink(picMd5, data)) ?? MISSING_IMAGE_PLACEHOLDER;
+          }
+          return MISSING_IMAGE_PLACEHOLDER;
         } else if (
           type === "video" &&
           params.length === 3 &&
@@ -278,8 +290,12 @@ export default class NoteTemplate extends Template<"note"> {
             }
           } else if ((data = mediaMap[SnapshotMd5])) {
             // fallback to snapshot
-            return (await getPicLink(SnapshotMd5, data, hash)) ?? _match;
+            return (
+              (await getPicLink(SnapshotMd5, data, hash)) ??
+              MISSING_IMAGE_PLACEHOLDER
+            );
           }
+          return MISSING_VIDEO_PLACEHOLDER;
         }
       }
       console.error("unexpected match, skipping...", _match, type, paramStr);
@@ -288,7 +304,25 @@ export default class NoteTemplate extends Template<"note"> {
   }
 }
 
+const MISSING_IMAGE_PLACEHOLDER = "%% Missing image %%";
+const MISSING_VIDEO_PLACEHOLDER = "%% Missing video %%";
 const PHRegex = /<!--(pic|video):(.+?)-->/g;
+
+export const formatMediaPlaceholdersForPreview = (rendered: string): string =>
+  rendered.replace(PHRegex, (_match, type, paramStr) => {
+    if (typeof type !== "string" || typeof paramStr !== "string") {
+      return _match;
+    }
+    const params = paramStr.split("|");
+    if (type === "pic" && params[0]) {
+      return `%% Image preview: ${params[0].slice(0, 8)} %%`;
+    }
+    if (type === "video" && params[0]) {
+      const hash = params[1] ? ` (${params[1]})` : "";
+      return `%% Video preview: ${params[0].slice(0, 8)}${hash} %%`;
+    }
+    return _match;
+  });
 const getPlaceholder = (
   ...args:
     | [type: "pic", md5: string]
@@ -301,7 +335,11 @@ const getPlaceholder = (
 const getTitleAliases = (
   raw: string,
 ): [title: string, aliases: string[]] => {
-  const [title = "", ...aliases] = raw.split(/[;；]/);
+  const [rawTitle = "", ...rawAliases] = raw.split(/[;；]/);
+  const title = rawTitle.trim();
+  const aliases = rawAliases
+    .map((alias) => alias.trim())
+    .filter((alias) => alias.length > 0);
   return [title, aliases];
 };
 const getTitleAliasesProps = (
@@ -310,7 +348,7 @@ const getTitleAliasesProps = (
   if (raw) {
     const [title, aliases] = getTitleAliases(raw);
     return {
-      Title: title,
+      Title: title || undefined,
       Aliases: aliases.length === 0 ? undefined : `[${aliases.join(", ")}]`,
     };
   } else
@@ -319,6 +357,8 @@ const getTitleAliasesProps = (
       Aliases: undefined,
     };
 };
+
+const roundMs = (sec: number): number => Math.round(sec * 1000) / 1000;
 
 const videoPosToSec = (pos: string | undefined): number | undefined => {
   if (!pos || typeof pos !== "string") return undefined;

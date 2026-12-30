@@ -52,8 +52,20 @@ export default abstract class Template<T extends TplCfgTypes> {
         ext,
         activeFile,
       );
-    if (path) return this.vault.createBinary(path, buffer);
-    else return null;
+    if (!path) return null;
+    const slash = path.lastIndexOf("/");
+    const dir = slash >= 0 ? path.slice(0, slash + 1) : "";
+    const expectedPath = `${dir}${basename}.${ext}`;
+    if (path !== expectedPath) {
+      const existing = this.vault.getAbstractFileByPath(expectedPath);
+      if (
+        existing instanceof TFile &&
+        existing.stat.size === buffer.byteLength
+      ) {
+        return existing;
+      }
+    }
+    return this.vault.createBinary(path, buffer);
   }
   protected getFileLink(
     file: TFile,
@@ -76,9 +88,11 @@ export default abstract class Template<T extends TplCfgTypes> {
 
     return link;
   }
-  protected formatDate(time: number | undefined): string | undefined {
-    return time
-      ? window.moment(time).format(this.settings.defaultDateFormat)
+  protected formatDate(time: number | string | undefined): string | undefined {
+    if (time === undefined || time === "") return undefined;
+    const parsed = window.moment(time);
+    return parsed.isValid()
+      ? parsed.format(this.settings.defaultDateFormat)
       : undefined;
   }
   protected getText(str: string | undefined, html?: boolean) {
@@ -116,8 +130,8 @@ export class RenderError extends Error {
 }
 export class NoTplFoundError extends Error {
   constructor(public tplName: string, public type: TplCfgTypes) {
-    super(`No template named ${tplName} found in type ${type}}`);
-    this.tplName = "NoTemplateFoundError";
+    super(`No template named ${tplName} found in type ${type}`);
+    this.name = "NoTemplateFoundError";
   }
 }
 

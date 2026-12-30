@@ -5,7 +5,9 @@ import { InsertToCursor } from "../cm-tools";
 import t from "../lang/helper";
 import MNComp from "../main";
 import { DEFAULT_TPL_NAME } from "../settings";
-import NoteTemplate from "../template/note-template";
+import NoteTemplate, {
+  formatMediaPlaceholdersForPreview,
+} from "../template/note-template";
 import { NoTplFoundError, RenderError } from "../template/template";
 import TocTemplate from "../template/toc-template";
 import { SupportedReturnBody, TplCfgTypes } from "../typings/tpl-cfg";
@@ -56,7 +58,7 @@ export const handleError = (
   if (error instanceof RenderError) {
     new Notice(
       t("notice.error.render_error", {
-        type: t(`settings.tpl_cfg.headings.${error.type}`),
+        type: t(`notice.data_type.${error.type}`),
         tpl: error.tplName,
         error: error.message,
       }),
@@ -75,9 +77,7 @@ export const handleError = (
         if (error instanceof NoTargetDataErr)
           new Notice(
             t("notice.error.no_target_data", {
-              type: error.target
-                ? t(`settings.tpl_cfg.headings.${error.target}`)
-                : "",
+              type: error.target ? t(`notice.data_type.${error.target}`) : "",
             }),
           );
         break;
@@ -87,7 +87,7 @@ export const handleError = (
   } else if (error instanceof NoTplFoundError) {
     new Notice(
       t("notice.error.no_tpl_found", {
-        type: t(`settings.tpl_cfg.headings.${error.type}`),
+        type: t(`notice.data_type.${error.type}`),
         tpl: error.tplName,
       }),
     );
@@ -131,7 +131,9 @@ export default class MNDataHandler {
       if (type !== body.type) throw new NoTargetDataErr(type);
       switch (body.type) {
         case "note":
-          rendered = this.note.prerender(body, tplName);
+          rendered = formatMediaPlaceholdersForPreview(
+            this.note.prerender(body, tplName),
+          );
           break;
         case "toc":
           rendered = this.toc.prerender(body, tplName);

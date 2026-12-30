@@ -8,13 +8,11 @@ export default class Excerpt {
   ) {}
 
   get PicFirst(): Excerpt {
-    this.textFirst = false;
-    return this;
+    return new Excerpt(false, this.Text, this.Pic);
   }
   /** textFirst = true */
   get TextFirst(): Excerpt {
-    this.textFirst = true;
-    return this;
+    return new Excerpt(true, this.Text, this.Pic);
   }
   toString(): string {
     if (!this.Text && !this.Pic) return "";

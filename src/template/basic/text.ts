@@ -12,15 +12,13 @@ export default class Text {
 
   get Plain(): Text {
     if (this.html) {
-      this.str = htmlToText(this.str);
-      this.html = false;
+      return new Text(htmlToText(this.str), false);
     }
     return this;
   }
   get Full(): Text {
     if (this.html) {
-      this.str = htmlToMarkdown(this.str);
-      this.html = false;
+      return new Text(htmlToMarkdown(this.str), false);
     }
     return this;
   }

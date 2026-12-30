@@ -130,14 +130,26 @@ const cvtFunc: CvtMap = {
           DEFAULT_SETTINGS.templates[typedKey].cfgs.get(DEFAULT_TPL_NAME);
 
         map.forEach((val, key) => {
+          const entry =
+            typeof val === "object" && val !== null
+              ? (val as Record<string, unknown>)
+              : {};
+          const rawTemplates =
+            typeof entry.templates === "object" && entry.templates !== null
+              ? (entry.templates as Record<string, unknown>)
+              : {};
           map.set(key, {
-            ...defaultTpl,
-            ...(typeof val === "object" && val !== null ? val : {}),
+            ...cloneDeep(defaultTpl),
+            ...entry,
+            templates: {
+              ...defaultTpl?.templates,
+              ...rawTemplates,
+            },
           });
         });
         // Add default template to json if not specified in config file
         if (!map.has(DEFAULT_TPL_NAME) && defaultTpl) {
-          map.set(DEFAULT_TPL_NAME, defaultTpl);
+          map.set(DEFAULT_TPL_NAME, cloneDeep(defaultTpl));
         }
         result[cfgType] = { ...rawEntry, cfgs: map };
       }

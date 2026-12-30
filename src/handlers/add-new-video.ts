@@ -4,10 +4,14 @@ import Url from "url-parse";
 import MNComp from "../main";
 
 const exts = ["mp4", "ogv", "webm"],
-  protocals = ["http", "https", "file"],
+  protocols = ["http:", "https:", "file:"],
   isUrl = (str: string) => {
-    const url = new Url(str);
-    return protocals.includes(url.protocol) && !!url.hostname;
+    const trimmed = str.trim();
+    if (!trimmed) return false;
+    const url = new Url(trimmed, {});
+    if (!protocols.includes(url.protocol)) return false;
+    if (url.protocol === "file:") return url.pathname.length > 1;
+    return Boolean(url.hostname);
   };
 type promiseVal = string | TFile | null;
 
@@ -31,7 +35,7 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
         return file;
       else {
         new Notice(
-          `Invaild path "${val.mapTo}" for video ${val.srcName}, go to setting to correct video map`,
+          `Invalid path "${val.mapTo}" for video ${val.srcName}. Go to settings to fix the video mapping.`,
         );
         return null;
       }
@@ -63,7 +67,10 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
     value: FuzzyMatch<TFile> | null,
     evt: MouseEvent | KeyboardEvent,
   ): void {
-    if (this.resolve) this.resolve(value?.item ?? this.inputEl.value);
+    if (this.resolve) {
+      const trimmed = this.inputEl.value.trim();
+      this.resolve(value?.item ?? (isUrl(trimmed) ? trimmed : null));
+    }
     if (value) super.selectSuggestion(value, evt);
     else this.close();
   }
@@ -110,17 +117,15 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
   renderSuggestion(item: FuzzyMatch<TFile> | null, el: HTMLElement) {
     if (item) super.renderSuggestion(item, el);
     else if (isUrl(this.inputEl.value)) {
-      el.setText(this.inputEl.value);
+      el.setText(this.inputEl.value.trim());
       el.createEl("kbd", {
         cls: "suggestion-hotkey",
-        text: "enter to use url",
+        text: "Enter to use URL",
       });
       el.createSpan({
         cls: "suggestion-flair",
         prepend: !0,
       });
-    } else {
-      this.emptyStateText = "invaild url";
     }
   }
   onNoSuggestion() {
@@ -132,7 +137,16 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
         };
       }
     ).chooser;
-    chooser?.setSuggestions([null]);
-    chooser?.addMessage(this.emptyStateText);
+    if (isUrl(this.inputEl.value)) {
+      chooser?.setSuggestions([null]);
+      chooser?.addMessage(this.emptyStateText);
+    } else {
+      chooser?.setSuggestions([]);
+      chooser?.addMessage(
+        this.inputEl.value.trim()
+          ? "No matching video file or valid URL found."
+          : this.emptyStateText,
+      );
+    }
   }
 }
