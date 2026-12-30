@@ -34,6 +34,11 @@ const NOTE_BODY_PLACEHOLDERS: PlaceholderSpec[] = [
   { token: "{{DocTitle}}", hint: "Source document title" },
   { token: "{{FilePath}}", hint: "Source document file path" },
   { token: "{{DocMd5}}", hint: "Source document MD5 hash" },
+  { token: "{{NoteId}}", hint: "Unique MarginNote card ID (UUID)" },
+  {
+    token: "{{OriginNoteId}}",
+    hint: "Original source excerpt ID (when cloned/copied)",
+  },
   { token: "{{RawTitle}}", hint: "Unmodified note title" },
   { token: "{{Created}}", hint: "Creation date" },
   { token: "{{Modified}}", hint: "Last modified date" },
@@ -50,6 +55,7 @@ const NOTE_COMMENT_PLACEHOLDERS: PlaceholderSpec[] = [
 const NOTE_MERGED_PLACEHOLDERS: PlaceholderSpec[] = [
   { token: "{{Excerpt}}", hint: "Merged note excerpt" },
   { token: "{{Link}}", hint: "MarginNote link (also {{Link.Url}})" },
+  { token: "{{NoteId}}", hint: "Unique merged card ID (UUID)" },
 ];
 
 const TOC_ITEM_PLACEHOLDERS: PlaceholderSpec[] = [
@@ -62,6 +68,7 @@ const TOC_ITEM_PLACEHOLDERS: PlaceholderSpec[] = [
   { token: "{{DocTitle}}", hint: "Source document title" },
   { token: "{{FilePath}}", hint: "Source document file path" },
   { token: "{{DocMd5}}", hint: "Source document MD5 hash" },
+  { token: "{{NoteId}}", hint: "Unique MarginNote card ID (UUID)" },
 ];
 
 export const getTemplateFieldMeta = (

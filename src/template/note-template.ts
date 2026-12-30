@@ -34,6 +34,8 @@ type BodyRec = PHValMap<
   | "FilePath"
   | "DocTitle"
   | "DocMd5"
+  | "NoteId"
+  | "OriginNoteId"
   | "Page"
   | "StartPage"
   | "EndPage"
@@ -52,7 +54,11 @@ type BodyRec = PHValMap<
 
 type CommentRec =
   | Comment
-  | { Excerpt: Excerpt | undefined; Link: Link | undefined };
+  | {
+      Excerpt: Excerpt | undefined;
+      Link: Link | undefined;
+      NoteId: string | undefined;
+    };
 
 export const NoteViewKeys = {
   partial: getViewKeys<keyof Partials>({
@@ -65,6 +71,8 @@ export const NoteViewKeys = {
     FilePath: null,
     DocTitle: null,
     DocMd5: null,
+    NoteId: null,
+    OriginNoteId: null,
     Page: null,
     StartPage: null,
     EndPage: null,
@@ -79,6 +87,7 @@ export const NoteViewKeys = {
   cmt_linked: getViewKeys<keyof Exclude<CommentRec, Comment>>({
     Excerpt: null,
     Link: null,
+    NoteId: null,
   }),
   comment: getViewKeys<
     keyof NonTypeProps<Comment, ((...args: never[]) => unknown) | boolean>
@@ -170,6 +179,7 @@ export default class NoteTemplate extends Template<"note"> {
               mediaMap,
             ),
             Link: Link.getInst({ id: c.noteid }),
+            NoteId: c.noteid,
           };
         default:
           assertNever(c);
@@ -182,7 +192,14 @@ export default class NoteTemplate extends Template<"note"> {
     mediaMap: Record<string, string>,
   ): Omit<BodyRec, "Comments"> {
     const Page = toPage(note),
-      { noteTitle, createDate, modifiedDate, docMd5: DocMd5, noteId } = note,
+      {
+        noteTitle,
+        createDate,
+        modifiedDate,
+        docMd5: DocMd5,
+        noteId,
+        originNoteId: OriginNoteId,
+      } = note,
       { docTitle: DocTitle, pathFile: FilePath } = getBookFromMap(
         DocMd5,
         bookMap,
@@ -196,6 +213,8 @@ export default class NoteTemplate extends Template<"note"> {
       FilePath,
       DocTitle,
       DocMd5,
+      NoteId: noteId,
+      OriginNoteId,
       ...getPageProps(note),
       hasSource: hasExcerptSource(note),
       Excerpt: this.getExcerpt({ note }, mediaMap),

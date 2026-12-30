@@ -7,7 +7,13 @@ import Query from "./basic/query";
 import Template, { getViewKeys, PHValMap } from "./template";
 
 type TocRec = PHValMap<
-  "FilePath" | "DocTitle" | "DocMd5" | "Page" | "StartPage" | "EndPage"
+  | "FilePath"
+  | "DocTitle"
+  | "DocMd5"
+  | "NoteId"
+  | "Page"
+  | "StartPage"
+  | "EndPage"
 > &
   AddForEachProp<{ Link: Link; Summary: TocItemSummary; Query: Query }>;
 
@@ -15,6 +21,7 @@ export const TocViewKeys = getViewKeys<keyof TocRec>({
   FilePath: null,
   DocTitle: null,
   DocMd5: null,
+  NoteId: null,
   Page: null,
   StartPage: null,
   EndPage: null,
@@ -55,6 +62,7 @@ export default class TocTemplate extends Template<"toc"> {
             DocMd5,
             DocTitle,
             FilePath,
+            NoteId: id,
             ...getPageProps(toc),
             Link: Link.getInst({ id }),
             Summary: new TocItemSummary(Title, Excerpt, AllText),
