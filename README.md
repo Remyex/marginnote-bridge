@@ -42,7 +42,7 @@ Bridge **MarginNote 4 / 5** (via the `obsidian-bridge` addon) and **Obsidian** u
 
 ### 1. Set up MarginNote
 
-1. Download the latest `.mnaddon` installer for `obsidian-bridge` (MarginNote 4) from [pazerW/marginnote-companion releases](https://github.com/pazerW/marginnote-companion/releases).
+1. Download the latest `ob-bridge.mnaddon` installer for `obsidian-bridge` from [aidenlx/obsidian-bridge releases](https://github.com/aidenlx/obsidian-bridge/releases).
 2. Install and enable `obsidian-bridge` in MarginNote 4 / 5, then toggle the bridge icon at the edge of the screen when a notebook or document is open.
 
 ### 2. Install the plugin in Obsidian
