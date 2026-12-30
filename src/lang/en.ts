@@ -14,6 +14,7 @@ const dict = {
       no_target_data: "Recieved {{type}} data cannot use this template",
       no_md_view: "No Note is currently active",
       no_mn_data: "No MarginNote data recieved",
+      invalid_payload: "Failed to parse MarginNote data",
       no_tpl_found: "No template named {{tpl}} found for {{type}}",
       render_error:
         "Failed to render template named {{tpl}} for {{type}} data, internal error: {{error}}",
