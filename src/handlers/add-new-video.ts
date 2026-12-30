@@ -4,10 +4,14 @@ import Url from "url-parse";
 import MNComp from "../main";
 
 const exts = ["mp4", "ogv", "webm"],
-  protocals = ["http", "https", "file"],
+  protocols = ["http:", "https:", "file:"],
   isUrl = (str: string) => {
-    const url = new Url(str);
-    return protocals.includes(url.protocol) && !!url.hostname;
+    const trimmed = str.trim();
+    if (!trimmed) return false;
+    const url = new Url(trimmed, {});
+    if (!protocols.includes(url.protocol)) return false;
+    if (url.protocol === "file:") return url.pathname.length > 1;
+    return Boolean(url.hostname);
   };
 type promiseVal = string | TFile | null;
 
@@ -63,7 +67,10 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
     value: FuzzyMatch<TFile> | null,
     evt: MouseEvent | KeyboardEvent,
   ): void {
-    if (this.resolve) this.resolve(value?.item ?? this.inputEl.value);
+    if (this.resolve) {
+      const trimmed = this.inputEl.value.trim();
+      this.resolve(value?.item ?? (isUrl(trimmed) ? trimmed : null));
+    }
     if (value) super.selectSuggestion(value, evt);
     else this.close();
   }
