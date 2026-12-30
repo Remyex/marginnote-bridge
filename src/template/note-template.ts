@@ -307,6 +307,22 @@ export default class NoteTemplate extends Template<"note"> {
 const MISSING_IMAGE_PLACEHOLDER = "%% Missing image %%";
 const MISSING_VIDEO_PLACEHOLDER = "%% Missing video %%";
 const PHRegex = /<!--(pic|video):(.+?)-->/g;
+
+export const formatMediaPlaceholdersForPreview = (rendered: string): string =>
+  rendered.replace(PHRegex, (_match, type, paramStr) => {
+    if (typeof type !== "string" || typeof paramStr !== "string") {
+      return _match;
+    }
+    const params = paramStr.split("|");
+    if (type === "pic" && params[0]) {
+      return `%% Image preview: ${params[0].slice(0, 8)} %%`;
+    }
+    if (type === "video" && params[0]) {
+      const hash = params[1] ? ` (${params[1]})` : "";
+      return `%% Video preview: ${params[0].slice(0, 8)}${hash} %%`;
+    }
+    return _match;
+  });
 const getPlaceholder = (
   ...args:
     | [type: "pic", md5: string]

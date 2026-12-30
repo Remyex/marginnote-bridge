@@ -5,7 +5,9 @@ import { InsertToCursor } from "../cm-tools";
 import t from "../lang/helper";
 import MNComp from "../main";
 import { DEFAULT_TPL_NAME } from "../settings";
-import NoteTemplate from "../template/note-template";
+import NoteTemplate, {
+  formatMediaPlaceholdersForPreview,
+} from "../template/note-template";
 import { NoTplFoundError, RenderError } from "../template/template";
 import TocTemplate from "../template/toc-template";
 import { SupportedReturnBody, TplCfgTypes } from "../typings/tpl-cfg";
@@ -131,7 +133,9 @@ export default class MNDataHandler {
       if (type !== body.type) throw new NoTargetDataErr(type);
       switch (body.type) {
         case "note":
-          rendered = this.note.prerender(body, tplName);
+          rendered = formatMediaPlaceholdersForPreview(
+            this.note.prerender(body, tplName),
+          );
           break;
         case "toc":
           rendered = this.toc.prerender(body, tplName);
