@@ -97,18 +97,21 @@ export class TocItemSummary {
     return this._comments.length > 0 ? this._comments.join("; ") : undefined;
   }
 
+  public Title: string | undefined;
   public Excerpt: string | undefined;
   constructor(
-    public Title: string | undefined,
+    title: string | undefined,
     excerpt: string | undefined,
     comments: string | undefined,
   ) {
-    this.Excerpt = excerpt?.trim().replace(/\n+/g, " ");
+    this.Title = title?.trim() || undefined;
+    this.Excerpt = excerpt?.trim().replace(/\n+/g, " ") || undefined;
     this._comments = comments
       ? comments
           .trim()
           .split(/\n{2,}/g)
-          .map((str) => str.replace(/\n/g, " "))
+          .map((str) => str.replace(/\n/g, " ").trim())
+          .filter((str) => str.length > 0)
       : [];
   }
 
@@ -120,9 +123,14 @@ export class TocItemSummary {
   }
 
   toString(): string {
-    return this.Title ?? this.Excerpt ?? this.Comments ?? "";
+    return this.Title || this.Excerpt || this.Comments || "";
   }
   static getSummary(toc: Toc) {
-    return toc.noteTitle ?? toc.excerptText ?? toc.notesText ?? "";
+    return (
+      toc.noteTitle?.trim() ||
+      toc.excerptText?.trim() ||
+      toc.notesText?.trim() ||
+      ""
+    );
   }
 }
