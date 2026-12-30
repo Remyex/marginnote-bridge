@@ -58,7 +58,7 @@ export const handleError = (
   if (error instanceof RenderError) {
     new Notice(
       t("notice.error.render_error", {
-        type: t(`settings.tpl_cfg.headings.${error.type}`),
+        type: t(`notice.data_type.${error.type}`),
         tpl: error.tplName,
         error: error.message,
       }),
@@ -77,9 +77,7 @@ export const handleError = (
         if (error instanceof NoTargetDataErr)
           new Notice(
             t("notice.error.no_target_data", {
-              type: error.target
-                ? t(`settings.tpl_cfg.headings.${error.target}`)
-                : "",
+              type: error.target ? t(`notice.data_type.${error.target}`) : "",
             }),
           );
         break;
@@ -89,7 +87,7 @@ export const handleError = (
   } else if (error instanceof NoTplFoundError) {
     new Notice(
       t("notice.error.no_tpl_found", {
-        type: t(`settings.tpl_cfg.headings.${error.type}`),
+        type: t(`notice.data_type.${error.type}`),
         tpl: error.tplName,
       }),
     );

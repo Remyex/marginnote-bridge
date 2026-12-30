@@ -35,7 +35,7 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
         return file;
       else {
         new Notice(
-          `Invaild path "${val.mapTo}" for video ${val.srcName}, go to setting to correct video map`,
+          `Invalid path "${val.mapTo}" for video ${val.srcName}. Go to settings to fix the video mapping.`,
         );
         return null;
       }
@@ -120,7 +120,7 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
       el.setText(this.inputEl.value.trim());
       el.createEl("kbd", {
         cls: "suggestion-hotkey",
-        text: "enter to use url",
+        text: "Enter to use URL",
       });
       el.createSpan({
         cls: "suggestion-flair",

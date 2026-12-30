@@ -125,7 +125,7 @@ export default class NoteTemplate extends Template<"note"> {
               ? getPlaceholder("pic", c.paint)
               : MISSING_IMAGE_PLACEHOLDER;
           } else if (c.strokes) {
-            placeholder = "%% Some handwrittings %%";
+            placeholder = "%% Some handwriting %%";
           }
 
           return new Comment(placeholder, c.noteid);
@@ -134,7 +134,7 @@ export default class NoteTemplate extends Template<"note"> {
           // Merged Note
           if (!linkedNotes[c.noteid]) {
             console.error(
-              "Cannot find merged note %s in %o while fetching timeSpan for video",
+              "Cannot find merged note %s in %o",
               c.noteid,
               linkedNotes,
               body,

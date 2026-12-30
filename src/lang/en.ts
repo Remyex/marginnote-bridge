@@ -9,11 +9,15 @@ const dict = {
     template_created: 'Created template "{{name}}".',
     template_reset: 'Reset template "{{name}}" to built-in defaults.',
     template_deleted: 'Deleted template "{{name}}".',
+    data_type: {
+      note: "note",
+      toc: "table of contents",
+    },
     error: {
       general: "Error while {{action}}, check console for details",
-      no_target_data: "Recieved {{type}} data cannot use this template",
-      no_md_view: "No Note is currently active",
-      no_mn_data: "No MarginNote data recieved",
+      no_target_data: "Received {{type}} data cannot use this template",
+      no_md_view: "No note is currently active",
+      no_mn_data: "No MarginNote data received",
       invalid_payload: "Failed to parse MarginNote data",
       no_tpl_found: "No template named {{tpl}} found for {{type}}",
       render_error:
