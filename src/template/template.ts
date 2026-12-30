@@ -76,9 +76,11 @@ export default abstract class Template<T extends TplCfgTypes> {
 
     return link;
   }
-  protected formatDate(time: number | undefined): string | undefined {
-    return time
-      ? window.moment(time).format(this.settings.defaultDateFormat)
+  protected formatDate(time: number | string | undefined): string | undefined {
+    if (time === undefined || time === "") return undefined;
+    const parsed = window.moment(time);
+    return parsed.isValid()
+      ? parsed.format(this.settings.defaultDateFormat)
       : undefined;
   }
   protected getText(str: string | undefined, html?: boolean) {
