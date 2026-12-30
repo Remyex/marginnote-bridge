@@ -47,11 +47,18 @@ Bridge **MarginNote 4 / 5** (via the `obsidian-bridge` addon) and **Obsidian** u
 
 ### 2. Install the plugin in Obsidian
 
-1. Download `main.js`, `manifest.json`, and `styles.css` from a release (or build them locally with `npm run build`).
+#### Option A — BRAT (recommended)
+
+1. Install and enable **[BRAT](https://github.com/TfTHacker/obsidian42-brat)** from **Settings → Community plugins**.
+2. Open **Settings → BRAT → Add Beta plugin**.
+3. Enter `https://github.com/Remyex/marginnote-bridge` and select **Add Plugin**.
+4. Enable **MarginNote Bridge** in **Settings → Community plugins**.
+
+#### Option B — Manual installation
+
+1. Download `main.js`, `manifest.json`, and `styles.css` from the latest [GitHub Release](https://github.com/Remyex/marginnote-bridge/releases) (or build them locally with `npm run build`).
 2. Copy all three files into `<vault>/.obsidian/plugins/marginnote-bridge/`.
 3. Reload Obsidian and enable **MarginNote Bridge** in **Settings → Community plugins** (with **Restricted mode** turned off).
-
-> On macOS, press `Cmd+Shift+.` in Finder to reveal the hidden `.obsidian` folder.
 
 ## Documentation
 
