@@ -43,13 +43,17 @@ const CamelKeyToDash = (items: QueryObj) => {
 };
 
 export default class Query {
-  constructor(private raw: QueryObjRaw) {}
-  private queryObj: QueryObj = new Map();
-  private encode = false;
+  constructor(
+    private raw: QueryObjRaw,
+    private readonly queryObj: QueryObj = new Map(),
+    private readonly encode = false,
+  ) {}
 
-  private addToQuery(key: keyof QueryObjRaw) {
-    let rawVal;
-    (rawVal = this.raw[key]) && this.queryObj.set(key, rawVal);
+  private withField(key: keyof QueryObjRaw): Query {
+    const next = new Map(this.queryObj);
+    const rawVal = this.raw[key];
+    if (rawVal) next.set(key, rawVal);
+    return new Query(this.raw, next, this.encode);
   }
 
   get isEmpty(): boolean {
@@ -60,32 +64,32 @@ export default class Query {
   }
 
   get Encode(): Query {
-    this.encode = true;
-    return this;
+    return new Query(this.raw, new Map(this.queryObj), true);
   }
 
   get Page(): Query {
-    this.addToQuery("Page");
-    return this;
+    return this.withField("Page");
   }
   get DocMd5(): Query {
-    this.addToQuery("DocMd5");
-    return this;
+    return this.withField("DocMd5");
   }
   get DocTitle(): Query {
-    this.addToQuery("DocTitle");
-    return this;
+    return this.withField("DocTitle");
   }
   get FilePath(): Query {
-    this.addToQuery("FilePath");
-    return this;
+    return this.withField("FilePath");
   }
 
   toString(): string {
-    if (this.queryObj.size === 0) {
-      QueryKeys.forEach((k) => this.addToQuery(k));
+    let target = this.queryObj;
+    if (target.size === 0) {
+      target = new Map();
+      for (const k of QueryKeys) {
+        const rawVal = this.raw[k];
+        if (rawVal) target.set(k, rawVal);
+      }
     }
-    return stringify(CamelKeyToDash(this.queryObj), {
+    return stringify(CamelKeyToDash(target), {
       ...qsConfig,
       encode: this.encode,
     });
