@@ -92,7 +92,7 @@ export const handleError = (
       }),
     );
   } else {
-    console.error(error as any);
+    console.error(error);
   }
   callbacks?.final && callbacks.final(error);
 };

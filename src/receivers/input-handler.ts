@@ -273,8 +273,19 @@ export default class InputListener extends Events {
     name: "url-recieved",
     callback: (params: ObsidianProtocolData) => void,
   ): EventRef;
-  on(name: string, callback: (...data: any[]) => any, ctx?: any): EventRef {
-    return super.on(name, callback, ctx);
+  on(
+    name: string,
+    callback: (...data: unknown[]) => unknown,
+    ctx?: unknown,
+  ): EventRef;
+  on(
+    name: string,
+    callback:
+      | ((params: ObsidianProtocolData) => void)
+      | ((...data: unknown[]) => unknown),
+    ctx?: unknown,
+  ): EventRef {
+    return super.on(name, callback as (...data: unknown[]) => unknown, ctx);
   }
   trigger(name: "url-recieved", params: ObsidianProtocolData): void;
   trigger(name: string, ...data: unknown[]): void {
