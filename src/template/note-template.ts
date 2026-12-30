@@ -498,13 +498,17 @@ const getTitleAliasesProps = (
     };
 };
 
+const hasNonEmptyObj = (val: unknown): boolean =>
+  typeof val === "object" && val !== null && Object.keys(val).length > 0;
+
 const hasExcerptSource = (note: Note): boolean =>
   Boolean(
     toPage(note) ||
       note.startPos ||
       note.endPos ||
-      note.excerptPic ||
-      note.textHighlight,
+      (note.excerptPic &&
+        (note.excerptPic.paint || (note.excerptPic as excerptPic_video).video)) ||
+      hasNonEmptyObj(note.textHighlight),
   );
 
 const roundMs = (sec: number): number => Math.round(sec * 1000) / 1000;
