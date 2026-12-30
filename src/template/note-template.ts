@@ -200,10 +200,12 @@ export default class NoteTemplate extends Template<"note"> {
       throw this.RenderError(error, tplName);
     }
   }
-  render(...args: Parameters<NoteTemplate["prerender"]>): Promise<string> {
-    let prerender = this.prerender(...args);
+  async render(
+    ...args: Parameters<NoteTemplate["prerender"]>
+  ): Promise<string> {
+    const prerender = this.prerender(...args);
     try {
-      return this.importAttachments(prerender, args[0]);
+      return await this.importAttachments(prerender, args[0]);
     } catch (error) {
       throw this.RenderError(error, args[1]);
     }
