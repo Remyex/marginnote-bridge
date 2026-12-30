@@ -9,7 +9,13 @@ import assertNever from "assert-never";
 import replaceAsync from "string-replace-async";
 
 import AddNewVideo from "../handlers/add-new-video";
-import { AddForEachProp, getBookFromMap, NonTypeProps, toPage } from "../misc";
+import {
+  AddForEachProp,
+  getBookFromMap,
+  getPageProps,
+  NonTypeProps,
+  toPage,
+} from "../misc";
 import MNComp from "../main";
 import Comment from "./basic/comment";
 import Excerpt from "./basic/excerpt";
@@ -23,7 +29,14 @@ type Partials = Record<"Comments" | "CmtBreak", string>;
  * for comments, use {{> Comments}}; for excerpt, use {{> Excerpt}}; for title with heading level, use {{Title.1}}
  */
 type BodyRec = PHValMap<
-  "Created" | "Modified" | "FilePath" | "DocTitle" | "DocMd5"
+  | "Created"
+  | "Modified"
+  | "FilePath"
+  | "DocTitle"
+  | "DocMd5"
+  | "Page"
+  | "StartPage"
+  | "EndPage"
 > &
   AddForEachProp<{
     Excerpt: Excerpt;
@@ -50,6 +63,9 @@ export const NoteViewKeys = {
     FilePath: null,
     DocTitle: null,
     DocMd5: null,
+    Page: null,
+    StartPage: null,
+    EndPage: null,
     RawTitle: null,
     Title: null,
     Aliases: null,
@@ -177,6 +193,7 @@ export default class NoteTemplate extends Template<"note"> {
       FilePath,
       DocTitle,
       DocMd5,
+      ...getPageProps(note),
       Excerpt: this.getExcerpt({ note }, mediaMap),
       Query: new Query({ Page, DocMd5, DocTitle, FilePath }),
     };

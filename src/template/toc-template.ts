@@ -1,18 +1,23 @@
 import { ReturnBody_Toc, Toc } from "@aidenlx/obsidian-bridge";
 
-import { AddForEachProp, getBookFromMap, toPage } from "../misc";
+import { AddForEachProp, getBookFromMap, getPageProps, toPage } from "../misc";
 import MNComp from "../main";
 import Link from "./basic/link";
 import Query from "./basic/query";
 import Template, { getViewKeys, PHValMap } from "./template";
 
-type TocRec = PHValMap<"FilePath" | "DocTitle" | "DocMd5"> &
+type TocRec = PHValMap<
+  "FilePath" | "DocTitle" | "DocMd5" | "Page" | "StartPage" | "EndPage"
+> &
   AddForEachProp<{ Link: Link; Summary: TocItemSummary; Query: Query }>;
 
 export const TocViewKeys = getViewKeys<keyof TocRec>({
   FilePath: null,
   DocTitle: null,
   DocMd5: null,
+  Page: null,
+  StartPage: null,
+  EndPage: null,
   Link: null,
   Summary: null,
   Query: null,
@@ -50,6 +55,7 @@ export default class TocTemplate extends Template<"toc"> {
             DocMd5,
             DocTitle,
             FilePath,
+            ...getPageProps(toc),
             Link: Link.getInst({ id }),
             Summary: new TocItemSummary(Title, Excerpt, AllText),
             Query: new Query({ Page, DocMd5, DocTitle, FilePath }),

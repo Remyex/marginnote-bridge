@@ -25,6 +25,25 @@ export const toPage = (
   else return undefined;
 };
 
+export const getPageProps = (
+  toc: Partial<Record<"startPage" | "endPage", number>>,
+): {
+  Page: string | undefined;
+  StartPage: string | undefined;
+  EndPage: string | undefined;
+} => {
+  const page = toPage(toc);
+  if (!page) {
+    return { Page: undefined, StartPage: undefined, EndPage: undefined };
+  }
+  const [start, end] = page;
+  return {
+    Page: start === end ? `${start}` : `${start}-${end}`,
+    StartPage: `${start}`,
+    EndPage: `${end}`,
+  };
+};
+
 export const getBookFromMap = (
   md5: string | undefined,
   map: Record<string, Book> | undefined,
