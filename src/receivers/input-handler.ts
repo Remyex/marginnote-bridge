@@ -85,7 +85,13 @@ export default class InputListener extends Events {
       this.on("url-recieved", (params) => {
         if (!isCbInfo(this.info)) {
           this.info.paramsCache = params;
-          void navigator.clipboard.writeText(RECIEVED_FLAG);
+          if (navigator.clipboard?.writeText) {
+            void navigator.clipboard
+              .writeText(RECIEVED_FLAG)
+              .catch((error) => {
+                console.error("Failed to write clipboard flag:", error);
+              });
+          }
         } else {
           console.error(
             "url-recieved triggered with invaild info, %o",
