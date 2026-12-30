@@ -105,7 +105,7 @@ export const NoteViewKeys = {
   >({
     Text: null,
     Media: null,
-    SrcLink: null,
+    RefLink: null,
     Link: null,
   }),
 };
@@ -338,21 +338,35 @@ export default class NoteTemplate extends Template<"note"> {
 
     const { bookMap, mediaMap } = body;
 
-    const view: BodyRec = {
-        ...this.getBody(body.data, bookMap, mediaMap),
-        Comments: this.getComments(body),
-        MergedNotes: this.getMergedNotes(body),
-      },
-      parital: Partials = {
-        Comments:
-          "{{#Comments}}" +
-          `{{#isRegular}}${templates.comment}{{/isRegular}}` +
-          `{{^isRegular}}${templates.cmt_linked}{{/isRegular}}` +
-          "{{/Comments}}",
-        CmtBreak: "{{#Comments.length}}\n\n\n{{/Comments.length}}",
-      };
+    const comments = this.getComments(body);
     try {
-      return this.renderTemplate(templates.body, view, parital);
+      const renderedComments = (comments ?? [])
+        .map((entry) =>
+          "isRegular" in entry
+            ? this.renderTemplate(templates.comment, entry)
+            : this.renderTemplate(templates.cmt_linked, entry),
+        )
+        .join("");
+      let commentsMarker = "__MN_COMMENTS_SLOT__";
+      while (
+        templates.body.includes(commentsMarker) ||
+        renderedComments.includes(commentsMarker)
+      ) {
+        commentsMarker += "_X";
+      }
+
+      const view: BodyRec = {
+          ...this.getBody(body.data, bookMap, mediaMap),
+          Comments: comments,
+          MergedNotes: this.getMergedNotes(body),
+        },
+        parital: Partials = {
+          Comments: commentsMarker,
+          CmtBreak: "{{#Comments.length}}\n\n\n{{/Comments.length}}",
+        };
+      return this.renderTemplate(templates.body, view, parital)
+        .split(commentsMarker)
+        .join(renderedComments);
     } catch (error) {
       throw this.RenderError(error, tplName);
     }

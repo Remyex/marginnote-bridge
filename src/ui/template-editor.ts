@@ -52,8 +52,15 @@ const NOTE_COMMENT_PLACEHOLDERS: PlaceholderSpec[] = [
   { token: "{{.}}", hint: "Full comment content" },
   { token: "{{Text}}", hint: "Comment text" },
   { token: "{{Media}}", hint: "Comment image or drawing" },
-  { token: "{{SrcLink}}", hint: "Link to referenced note" },
-  { token: "{{Link}}", hint: "MarginNote link (also {{Link.Url}})" },
+  { token: "{{RefLink}}", hint: "Link referenced by a link comment" },
+  {
+    token: "{{^isLink}}{{/isLink}}",
+    hint: "Skip marginnote4app:// link comments (use # to match only link comments)",
+  },
+  {
+    token: "{{Link}}",
+    hint: "Source merged card link (empty on a card's own comments)",
+  },
 ];
 
 const NOTE_MERGED_PLACEHOLDERS: PlaceholderSpec[] = [
