@@ -1,6 +1,8 @@
 import { htmlToText } from "html-to-text";
 import { htmlToMarkdown } from "obsidian";
 
+import { convertHtmlToMarkdown } from "./cocoa-html";
+
 export default class Text {
   constructor(
     public str: string,
@@ -12,18 +14,18 @@ export default class Text {
 
   get Plain(): Text {
     if (this.html) {
-      return new Text(htmlToText(this.str), false);
+      return new Text(htmlToText(this.str, { wordwrap: false }), false);
     }
     return this;
   }
   get Full(): Text {
     if (this.html) {
-      return new Text(htmlToMarkdown(this.str), false);
+      return new Text(convertHtmlToMarkdown(this.str, htmlToMarkdown), false);
     }
     return this;
   }
   toString() {
-    if (this.html) return htmlToMarkdown(this.str);
+    if (this.html) return convertHtmlToMarkdown(this.str, htmlToMarkdown);
     return this.str;
   }
 }
