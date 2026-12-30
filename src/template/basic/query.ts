@@ -47,13 +47,14 @@ export default class Query {
     private raw: QueryObjRaw,
     private readonly queryObj: QueryObj = new Map(),
     private readonly encode = false,
+    private readonly filtered = false,
   ) {}
 
   private withField(key: keyof QueryObjRaw): Query {
     const next = new Map(this.queryObj);
     const rawVal = this.raw[key];
     if (rawVal) next.set(key, rawVal);
-    return new Query(this.raw, next, this.encode);
+    return new Query(this.raw, next, this.encode, true);
   }
 
   get isEmpty(): boolean {
@@ -64,7 +65,7 @@ export default class Query {
   }
 
   get Encode(): Query {
-    return new Query(this.raw, new Map(this.queryObj), true);
+    return new Query(this.raw, new Map(this.queryObj), true, this.filtered);
   }
 
   get Page(): Query {
@@ -82,7 +83,7 @@ export default class Query {
 
   toString(): string {
     let target = this.queryObj;
-    if (target.size === 0) {
+    if (!this.filtered && target.size === 0) {
       target = new Map();
       for (const k of QueryKeys) {
         const rawVal = this.raw[k];
