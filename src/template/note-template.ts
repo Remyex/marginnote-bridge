@@ -6,9 +6,7 @@ import {
   noteComment,
 } from "@alx-plugins/marginnote";
 import { TFile } from "obsidian";
-import replaceAsync from "string-replace-async";
 
-import AddNewVideo from "../handlers/add-new-video";
 import {
   AddForEachProp,
   getBookFromMap,
@@ -20,6 +18,12 @@ import Comment from "./basic/comment";
 import Excerpt from "./basic/excerpt";
 import Link from "./basic/link";
 import Query from "./basic/query";
+import {
+  getExcerptMediaPlaceholder,
+  getMediaPlaceholder,
+  importNoteAttachments,
+  MISSING_IMAGE_PLACEHOLDER,
+} from "./media";
 import Template, { PHValMap } from "./template";
 
 type Partials = Record<"Comments" | "CmtBreak", string>;
@@ -69,15 +73,6 @@ type CommentRec =
       NoteId: string | undefined;
     };
 
-const isVideo = (
-  pic: excerptPic | excerptPic_video | undefined,
-): pic is excerptPic_video => !!(pic as excerptPic_video)?.video;
-const isPic = (
-  pic: excerptPic | excerptPic_video | undefined,
-): pic is excerptPic =>
-  !!pic && Boolean(pic.paint) && !(pic as excerptPic_video).video;
-
-type timeSpan = [start: string | undefined, end: string | undefined];
 export default class NoteTemplate extends Template<"note"> {
   constructor(plugin: MNComp) {
     super(plugin, "note");
@@ -98,7 +93,7 @@ export default class NoteTemplate extends Template<"note"> {
         excerptPic: pic,
         excerptText: text,
       } = excerpt.note ?? {};
-    const picPH = this.getExcerptMediaPH(pic ?? picBak, mediaMap, [
+    const picPH = getExcerptMediaPlaceholder(pic ?? picBak, mediaMap, [
       startPos,
       endPos,
     ]);
@@ -136,7 +131,7 @@ export default class NoteTemplate extends Template<"note"> {
           let placeholder: string | undefined = undefined;
           if (c.paint) {
             placeholder = mediaMap[c.paint]
-              ? getPlaceholder("pic", c.paint)
+              ? getMediaPlaceholder("pic", c.paint)
               : MISSING_IMAGE_PLACEHOLDER;
           } else if (c.strokes) {
             placeholder = "%% Some handwriting %%";
@@ -337,141 +332,21 @@ export default class NoteTemplate extends Template<"note"> {
   ): Promise<string> {
     const prerender = this.prerender(body, tplName);
     try {
-      return await this.importAttachments(prerender, body, targetFile);
+      return await importNoteAttachments(
+        {
+          plugin: this.plugin,
+          saveAttachment: this.saveAttachment.bind(this),
+          getFileLink: this.getFileLink.bind(this),
+        },
+        prerender,
+        body,
+        targetFile,
+      );
     } catch (error) {
       throw this.RenderError(error, tplName);
     }
   }
-
-  /** get placeholder for media in excerpt */
-  getExcerptMediaPH(
-    excerptPic: excerptPic | excerptPic_video | undefined,
-    mediaMap: Record<string, string>,
-    timeSpan?: timeSpan,
-  ): string | undefined {
-    if (!excerptPic) return undefined;
-    else if (isPic(excerptPic)) {
-      return mediaMap[excerptPic.paint]
-        ? getPlaceholder("pic", excerptPic.paint)
-        : MISSING_IMAGE_PLACEHOLDER;
-    } else if (isVideo(excerptPic)) {
-      const { video: videoMd5, paint: SnapshotMd5 } = excerptPic,
-        getHash = () => {
-          if (!timeSpan) return "";
-          const [start, end] = timeSpan.map(videoPosToSec);
-          if (start === undefined && end === undefined) return "";
-          const startStr = start !== undefined ? `${roundMs(start)}` : "";
-          const endStr = end !== undefined ? `,${roundMs(end)}` : "";
-          return `#t=${startStr}${endStr}`;
-        };
-      return getPlaceholder("video", videoMd5, getHash(), SnapshotMd5);
-    } else return undefined;
-  }
-
-  async importAttachments(
-    rendered: string,
-    body: ReturnBody_Note,
-    targetFile?: TFile | null,
-  ): Promise<string> {
-    const sourcePath = targetFile?.path,
-      { mediaMap, bookMap } = body,
-      getPicLink = async (
-        id: string,
-        data: string,
-        subpath?: string,
-        alias?: string,
-      ) => {
-        const file = await this.saveAttachment(
-          data,
-          id,
-          "png",
-          targetFile ?? undefined,
-        );
-        if (!file) return undefined;
-        return this.getFileLink(file, true, subpath, alias, sourcePath);
-      };
-
-    return replaceAsync(rendered, PHRegex, async (_match, type, paramStr) => {
-      let data: string | undefined;
-      if (typeof type === "string" && typeof paramStr === "string") {
-        const params = paramStr.split("|");
-        if (type === "pic" && params.length === 1 && params[0] !== undefined) {
-          const picMd5 = params[0];
-          if ((data = mediaMap[picMd5])) {
-            return (await getPicLink(picMd5, data)) ?? MISSING_IMAGE_PLACEHOLDER;
-          }
-          return MISSING_IMAGE_PLACEHOLDER;
-        } else if (
-          type === "video" &&
-          params.length === 3 &&
-          params[0] !== undefined &&
-          params[1] !== undefined &&
-          params[2] !== undefined
-        ) {
-          const [videoMd5, hash, SnapshotMd5] = params,
-            srcName =
-              getBookFromMap(videoMd5, bookMap).docTitle ??
-              getBookFromMap(body.data.docMd5, bookMap).docTitle ??
-              "Unknown Video",
-            target = await new AddNewVideo(
-              this.plugin,
-              srcName,
-              videoMd5,
-            ).getLink();
-          if (target) {
-            if (typeof target === "string") {
-              const safeAlt = srcName.replace(/[[\]]/g, "\\$&");
-              const rawUrl = target.includes("#")
-                ? target
-                : `${target}${hash}`;
-              const safeUrl = /\s|[()]/.test(rawUrl) ? `<${rawUrl}>` : rawUrl;
-              return `![${safeAlt}](${safeUrl})`;
-            } else {
-              return this.getFileLink(target, true, hash, undefined, sourcePath);
-            }
-          } else if ((data = mediaMap[SnapshotMd5])) {
-            // fallback to snapshot
-            return (
-              (await getPicLink(SnapshotMd5, data, hash)) ??
-              MISSING_IMAGE_PLACEHOLDER
-            );
-          }
-          return MISSING_VIDEO_PLACEHOLDER;
-        }
-      }
-      console.error("unexpected match, skipping...", _match, type, paramStr);
-      return _match;
-    });
-  }
 }
-
-const MISSING_IMAGE_PLACEHOLDER = "%% Missing image %%";
-const MISSING_VIDEO_PLACEHOLDER = "%% Missing video %%";
-const PHRegex = /<!--(pic|video):(.+?)-->/g;
-
-export const formatMediaPlaceholdersForPreview = (rendered: string): string =>
-  rendered.replace(PHRegex, (_match, type, paramStr) => {
-    if (typeof type !== "string" || typeof paramStr !== "string") {
-      return _match;
-    }
-    const params = paramStr.split("|");
-    if (type === "pic" && params[0]) {
-      return `%% Image preview: ${params[0].slice(0, 8)} %%`;
-    }
-    if (type === "video" && params[0]) {
-      const hash = params[1] ? ` (${params[1]})` : "";
-      return `%% Video preview: ${params[0].slice(0, 8)}${hash} %%`;
-    }
-    return _match;
-  });
-const getPlaceholder = (
-  ...args:
-    | [type: "pic", md5: string]
-    | [type: "video", videoMd5: string, hash: string, SnapshotMd5: string]
-) => {
-  const [type, ...data] = args;
-  return `<!--${type}:${data.join("|")}-->`;
-};
 
 const getTitleAliases = (
   raw: string,
@@ -511,30 +386,3 @@ const hasExcerptSource = (note: Note): boolean =>
         (note.excerptPic.paint || (note.excerptPic as excerptPic_video).video)) ||
       hasNonEmptyObj(note.textHighlight),
   );
-
-const roundMs = (sec: number): number => Math.round(sec * 1000) / 1000;
-
-const videoPosToSec = (pos: string | undefined): number | undefined => {
-  if (!pos || typeof pos !== "string") return undefined;
-  const [mark, totalStr, propStr, ...others] = pos.split("|");
-  if (!totalStr || !propStr) {
-    console.error("invalid MNVIDEO time: ", pos);
-    return undefined;
-  }
-  const total = +totalStr,
-    prop = +propStr;
-  if (
-    mark === "MN3VIDEO" &&
-    others.length === 0 &&
-    Number.isFinite(total) &&
-    Number.isFinite(prop) &&
-    total > 0 &&
-    prop >= 0 &&
-    prop <= 1
-  )
-    return total * prop;
-  else {
-    console.error("invalid MNVIDEO time: ", pos);
-    return undefined;
-  }
-};

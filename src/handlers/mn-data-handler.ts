@@ -11,9 +11,8 @@ import {
 import t from "../lang/helper";
 import MNComp from "../main";
 import { DEFAULT_TPL_NAME } from "../settings";
-import NoteTemplate, {
-  formatMediaPlaceholdersForPreview,
-} from "../template/note-template";
+import { formatMediaPlaceholdersForPreview } from "../template/media";
+import NoteTemplate from "../template/note-template";
 import { NoTplFoundError, RenderError } from "../template/template";
 import TocTemplate from "../template/toc-template";
 import { SupportedReturnBody, TplCfgTypes } from "../typings/tpl-cfg";
