@@ -5,6 +5,7 @@ import {
   linkComment_pic,
   noteComment,
 } from "@alx-plugins/marginnote";
+import { TFile } from "obsidian";
 import replaceAsync from "string-replace-async";
 
 import AddNewVideo from "../handlers/add-new-video";
@@ -351,13 +352,15 @@ export default class NoteTemplate extends Template<"note"> {
     }
   }
   async render(
-    ...args: Parameters<NoteTemplate["prerender"]>
+    body: ReturnBody_Note,
+    tplName: string,
+    targetFile?: TFile | null,
   ): Promise<string> {
-    const prerender = this.prerender(...args);
+    const prerender = this.prerender(body, tplName);
     try {
-      return await this.importAttachments(prerender, args[0]);
+      return await this.importAttachments(prerender, body, targetFile);
     } catch (error) {
-      throw this.RenderError(error, args[1]);
+      throw this.RenderError(error, tplName);
     }
   }
 
@@ -387,17 +390,24 @@ export default class NoteTemplate extends Template<"note"> {
   async importAttachments(
     rendered: string,
     body: ReturnBody_Note,
+    targetFile?: TFile | null,
   ): Promise<string> {
-    const { mediaMap, bookMap } = body,
+    const sourcePath = targetFile?.path,
+      { mediaMap, bookMap } = body,
       getPicLink = async (
         id: string,
         data: string,
         subpath?: string,
         alias?: string,
       ) => {
-        const file = await this.saveAttachment(data, id, "png");
+        const file = await this.saveAttachment(
+          data,
+          id,
+          "png",
+          targetFile ?? undefined,
+        );
         if (!file) return undefined;
-        return this.getFileLink(file, true, subpath, alias);
+        return this.getFileLink(file, true, subpath, alias, sourcePath);
       };
 
     return replaceAsync(rendered, PHRegex, async (_match, type, paramStr) => {
@@ -436,7 +446,7 @@ export default class NoteTemplate extends Template<"note"> {
               const safeUrl = /\s|[()]/.test(rawUrl) ? `<${rawUrl}>` : rawUrl;
               return `![${safeAlt}](${safeUrl})`;
             } else {
-              return this.getFileLink(target, true, hash);
+              return this.getFileLink(target, true, hash, undefined, sourcePath);
             }
           } else if ((data = mediaMap[SnapshotMd5])) {
             // fallback to snapshot

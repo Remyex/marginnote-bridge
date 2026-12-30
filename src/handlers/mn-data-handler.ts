@@ -181,7 +181,7 @@ export default class MNDataHandler {
       let template: string;
       switch (body.type) {
         case "note":
-          template = await this.note.render(body, templateName);
+          template = await this.note.render(body, templateName, view.file);
           break;
         case "toc":
           template = this.toc.render(body, templateName);
