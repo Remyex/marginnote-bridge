@@ -159,24 +159,27 @@ const cvtFunc: CvtMap = {
 };
 
 export async function loadSettings(this: MNComp) {
+  const defaults = cloneDeep(DEFAULT_SETTINGS);
   const raw = (await this.loadData()) as Partial<
     Record<keyof MNCompSettings, unknown>
   > | null;
   if (raw) {
-    if (raw.videoMap) {
+    if (raw.videoMap && typeof raw.videoMap === "object") {
       raw.videoMap = cvtFunc.videoMap.fromJSON(
         raw.videoMap as PatchJSON["videoMap"]["json"],
       );
     }
-    if (raw.templates) {
+    if (raw.templates && typeof raw.templates === "object") {
       raw.templates = cvtFunc.templates.fromJSON(
         raw.templates as PatchJSON["templates"]["json"],
       );
     }
     this.settings = {
-      ...this.settings,
+      ...defaults,
       ...(raw as Partial<MNCompSettings>),
     };
+  } else {
+    this.settings = defaults;
   }
 }
 

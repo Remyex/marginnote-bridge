@@ -1,3 +1,4 @@
+import { cloneDeep } from "lodash-es";
 import {
   addIcon,
   Editor,
@@ -21,7 +22,7 @@ import InputListener from "./receivers/input-handler";
 import setInsertData, { syncTemplateCommands } from "./receivers/insert";
 
 export default class MNComp extends Plugin {
-  settings: MNCompSettings = DEFAULT_SETTINGS;
+  settings: MNCompSettings = cloneDeep(DEFAULT_SETTINGS);
 
   inputListener = new InputListener(this);
   mnHandler = new MNDataHandler(this);
