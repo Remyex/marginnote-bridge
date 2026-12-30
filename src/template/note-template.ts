@@ -301,7 +301,11 @@ const getPlaceholder = (
 const getTitleAliases = (
   raw: string,
 ): [title: string, aliases: string[]] => {
-  const [title = "", ...aliases] = raw.split(/[;；]/);
+  const [rawTitle = "", ...rawAliases] = raw.split(/[;；]/);
+  const title = rawTitle.trim();
+  const aliases = rawAliases
+    .map((alias) => alias.trim())
+    .filter((alias) => alias.length > 0);
   return [title, aliases];
 };
 const getTitleAliasesProps = (
@@ -310,7 +314,7 @@ const getTitleAliasesProps = (
   if (raw) {
     const [title, aliases] = getTitleAliases(raw);
     return {
-      Title: title,
+      Title: title || undefined,
       Aliases: aliases.length === 0 ? undefined : `[${aliases.join(", ")}]`,
     };
   } else
