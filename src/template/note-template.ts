@@ -228,9 +228,12 @@ export default class NoteTemplate extends Template<"note"> {
     } else if (isVideo(excerptPic)) {
       const { video: videoMd5, paint: SnapshotMd5 } = excerptPic,
         getHash = () => {
-          if (!timeSpan || timeSpan.every((t) => !t)) return "";
+          if (!timeSpan) return "";
           const [start, end] = timeSpan.map(videoPosToSec);
-          return `#t=${start}${end ? "," + end : ""}`;
+          if (start === undefined && end === undefined) return "";
+          const startStr = start !== undefined ? `${roundMs(start)}` : "";
+          const endStr = end !== undefined ? `,${roundMs(end)}` : "";
+          return `#t=${startStr}${endStr}`;
         };
       return getPlaceholder("video", videoMd5, getHash(), SnapshotMd5);
     } else return undefined;
@@ -338,6 +341,8 @@ const getTitleAliasesProps = (
       Aliases: undefined,
     };
 };
+
+const roundMs = (sec: number): number => Math.round(sec * 1000) / 1000;
 
 const videoPosToSec = (pos: string | undefined): number | undefined => {
   if (!pos || typeof pos !== "string") return undefined;
