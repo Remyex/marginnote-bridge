@@ -27,6 +27,10 @@ const NOTE_BODY_PLACEHOLDERS: PlaceholderSpec[] = [
   { token: "{{StartPage}}", hint: "Starting page number" },
   { token: "{{EndPage}}", hint: "Ending page number" },
   { token: "{{Query}}", hint: "Source metadata (e.g. {{Query.Page}})" },
+  {
+    token: "{{#hasSource}}{{/hasSource}}",
+    hint: "Section shown only when anchored to a PDF/video excerpt (negate with ^)",
+  },
   { token: "{{DocTitle}}", hint: "Source document title" },
   { token: "{{FilePath}}", hint: "Source document file path" },
   { token: "{{DocMd5}}", hint: "Source document MD5 hash" },

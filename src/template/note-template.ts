@@ -46,7 +46,9 @@ type BodyRec = PHValMap<
     Aliases: string;
     Link: Link;
     Query: Query;
-  }>;
+  }> & {
+    hasSource: boolean;
+  };
 
 type CommentRec =
   | Comment
@@ -72,6 +74,7 @@ export const NoteViewKeys = {
     Link: null,
     Excerpt: null,
     Query: null,
+    hasSource: null,
   }),
   cmt_linked: getViewKeys<keyof Exclude<CommentRec, Comment>>({
     Excerpt: null,
@@ -194,6 +197,7 @@ export default class NoteTemplate extends Template<"note"> {
       DocTitle,
       DocMd5,
       ...getPageProps(note),
+      hasSource: hasExcerptSource(note),
       Excerpt: this.getExcerpt({ note }, mediaMap),
       Query: new Query({ Page, DocMd5, DocTitle, FilePath }),
     };
@@ -374,6 +378,15 @@ const getTitleAliasesProps = (
       Aliases: undefined,
     };
 };
+
+const hasExcerptSource = (note: Note): boolean =>
+  Boolean(
+    toPage(note) ||
+      note.startPos ||
+      note.endPos ||
+      note.excerptPic ||
+      note.textHighlight,
+  );
 
 const roundMs = (sec: number): number => Math.round(sec * 1000) / 1000;
 
