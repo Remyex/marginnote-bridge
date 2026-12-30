@@ -1,7 +1,13 @@
 import assertNever from "assert-never";
-import { EditorPosition, MarkdownFileInfo, MarkdownView, Notice } from "obsidian";
+import equal from "fast-deep-equal/es6";
+import {
+  Editor,
+  EditorPosition,
+  MarkdownFileInfo,
+  MarkdownView,
+  Notice,
+} from "obsidian";
 
-import { InsertToCursor } from "../cm-tools";
 import t from "../lang/helper";
 import MNComp from "../main";
 import { DEFAULT_TPL_NAME } from "../settings";
@@ -188,7 +194,7 @@ export default class MNDataHandler {
       if (editor.somethingSelected()) {
         editor.replaceSelection(template);
       } else {
-        InsertToCursor(template, editor);
+        insertAtCursor(template, editor);
       }
 
       const lines = template.replace(/\r\n?/g, "\n").split("\n");
@@ -207,3 +213,13 @@ export default class MNDataHandler {
     }
   }
 }
+
+const insertAtCursor = (str: string, editor: Editor): void => {
+  const cursor = editor.getCursor();
+  editor.replaceRange(str, cursor, cursor);
+  if (equal(editor.getCursor(), cursor)) {
+    const offsetBefore = editor.posToOffset(cursor);
+    const posNow = editor.offsetToPos(offsetBefore + str.length);
+    editor.setCursor(posNow);
+  }
+};
