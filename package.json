@@ -1,7 +1,7 @@
 {
 	"name": "marginnote-companion",
 	"version": "0.8.3",
-	"description": "An Obsidian plugin to bridge MarginNote 4 and Obsidian",
+	"description": "Bridge MarginNote 4 / 5 with customizable Mustache templates for notes, media, and tables of contents.",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
