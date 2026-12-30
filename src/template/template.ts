@@ -116,8 +116,8 @@ export class RenderError extends Error {
 }
 export class NoTplFoundError extends Error {
   constructor(public tplName: string, public type: TplCfgTypes) {
-    super(`No template named ${tplName} found in type ${type}}`);
-    this.tplName = "NoTemplateFoundError";
+    super(`No template named ${tplName} found in type ${type}`);
+    this.name = "NoTemplateFoundError";
   }
 }
 
