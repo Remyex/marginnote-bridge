@@ -117,7 +117,7 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
   renderSuggestion(item: FuzzyMatch<TFile> | null, el: HTMLElement) {
     if (item) super.renderSuggestion(item, el);
     else if (isUrl(this.inputEl.value)) {
-      el.setText(this.inputEl.value);
+      el.setText(this.inputEl.value.trim());
       el.createEl("kbd", {
         cls: "suggestion-hotkey",
         text: "enter to use url",
@@ -126,8 +126,6 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
         cls: "suggestion-flair",
         prepend: !0,
       });
-    } else {
-      this.emptyStateText = "invaild url";
     }
   }
   onNoSuggestion() {
@@ -139,7 +137,16 @@ export default class AddNewVideo extends FuzzySuggestModal<TFile> {
         };
       }
     ).chooser;
-    chooser?.setSuggestions([null]);
-    chooser?.addMessage(this.emptyStateText);
+    if (isUrl(this.inputEl.value)) {
+      chooser?.setSuggestions([null]);
+      chooser?.addMessage(this.emptyStateText);
+    } else {
+      chooser?.setSuggestions([]);
+      chooser?.addMessage(
+        this.inputEl.value.trim()
+          ? "No matching video file or valid URL found."
+          : this.emptyStateText,
+      );
+    }
   }
 }
