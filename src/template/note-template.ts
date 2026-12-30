@@ -115,7 +115,8 @@ const isVideo = (
 ): pic is excerptPic_video => !!(pic as excerptPic_video)?.video;
 const isPic = (
   pic: excerptPic | excerptPic_video | undefined,
-): pic is excerptPic => !!pic && !(pic as excerptPic_video).video;
+): pic is excerptPic =>
+  !!pic && Boolean(pic.paint) && !(pic as excerptPic_video).video;
 
 type timeSpan = [start: string | undefined, end: string | undefined];
 export default class NoteTemplate extends Template<"note"> {
@@ -138,10 +139,15 @@ export default class NoteTemplate extends Template<"note"> {
         excerptPic: pic,
         excerptText: text,
       } = excerpt.note ?? {};
+    const picPH = this.getExcerptMediaPH(pic ?? picBak, mediaMap, [
+      startPos,
+      endPos,
+    ]);
     return new Excerpt(
       textFirst ?? false,
       this.getText(text || textBak),
-      this.getExcerptMediaPH(pic ?? picBak, mediaMap, [startPos, endPos]),
+      picPH,
+      picPH === MISSING_IMAGE_PLACEHOLDER,
     );
   }
   private getComments(body: ReturnBody_Note): CommentRec[] | undefined {
@@ -371,8 +377,10 @@ export default class NoteTemplate extends Template<"note"> {
     timeSpan?: timeSpan,
   ): string | undefined {
     if (!excerptPic) return undefined;
-    else if (isPic(excerptPic) && mediaMap[excerptPic.paint]) {
-      return getPlaceholder("pic", excerptPic.paint);
+    else if (isPic(excerptPic)) {
+      return mediaMap[excerptPic.paint]
+        ? getPlaceholder("pic", excerptPic.paint)
+        : MISSING_IMAGE_PLACEHOLDER;
     } else if (isVideo(excerptPic)) {
       const { video: videoMd5, paint: SnapshotMd5 } = excerptPic,
         getHash = () => {
