@@ -23,6 +23,10 @@ const NOTE_BODY_PLACEHOLDERS: PlaceholderSpec[] = [
   { token: "{{Link}}", hint: "MarginNote link (also {{Link.Url}})" },
   { token: "{{> Comments}}", hint: "Render comments and merged notes" },
   { token: "{{> CmtBreak}}", hint: "Blank lines before comments" },
+  {
+    token: "{{#MergedNotes}}{{/MergedNotes}}",
+    hint: "Iterate over metadata of each merged note (NoteId, DocTitle, DocMd5, Page, sameDoc, samePage, ...)",
+  },
   { token: "{{Page}}", hint: "Page number or range (e.g. 1 or 26-30)" },
   { token: "{{StartPage}}", hint: "Starting page number" },
   { token: "{{EndPage}}", hint: "Ending page number" },

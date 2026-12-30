@@ -25,10 +25,7 @@ import Template, { getViewKeys, PHValMap } from "./template";
 
 type Partials = Record<"Comments" | "CmtBreak", string>;
 
-/**
- * for comments, use {{> Comments}}; for excerpt, use {{> Excerpt}}; for title with heading level, use {{Title.1}}
- */
-type BodyRec = PHValMap<
+type NoteMeta = PHValMap<
   | "Created"
   | "Modified"
   | "FilePath"
@@ -41,8 +38,6 @@ type BodyRec = PHValMap<
   | "EndPage"
 > &
   AddForEachProp<{
-    Excerpt: Excerpt;
-    Comments: CommentRec[];
     RawTitle: string;
     Title: string;
     Aliases: string;
@@ -51,6 +46,21 @@ type BodyRec = PHValMap<
   }> & {
     hasSource: boolean;
   };
+
+type MergedNoteMeta = NoteMeta & {
+  sameDoc: boolean;
+  samePage: boolean;
+};
+
+/**
+ * for comments, use {{> Comments}}; for excerpt, use {{> Excerpt}}; for title with heading level, use {{Title.1}}
+ */
+type BodyRec = NoteMeta &
+  AddForEachProp<{
+    Excerpt: Excerpt;
+    Comments: CommentRec[];
+    MergedNotes: MergedNoteMeta[];
+  }>;
 
 type CommentRec =
   | Comment
@@ -83,6 +93,7 @@ export const NoteViewKeys = {
     Excerpt: null,
     Query: null,
     hasSource: null,
+    MergedNotes: null,
   }),
   cmt_linked: getViewKeys<keyof Exclude<CommentRec, Comment>>({
     Excerpt: null,
@@ -186,18 +197,44 @@ export default class NoteTemplate extends Template<"note"> {
       }
     });
   }
-  private getBody(
-    note: Note,
+  private getNoteMeta(
+    note: Note | undefined,
     bookMap: Record<string, Book>,
-    mediaMap: Record<string, string>,
-  ): Omit<BodyRec, "Comments"> {
+    fallbackNoteId?: string,
+  ): NoteMeta {
+    const noteId = note?.noteId ?? fallbackNoteId;
+    if (!note) {
+      return {
+        RawTitle: undefined,
+        Title: undefined,
+        Aliases: undefined,
+        Created: undefined,
+        Modified: undefined,
+        Link: Link.getInst({ id: noteId }),
+        FilePath: undefined,
+        DocTitle: undefined,
+        DocMd5: undefined,
+        NoteId: noteId,
+        OriginNoteId: undefined,
+        Page: undefined,
+        StartPage: undefined,
+        EndPage: undefined,
+        hasSource: false,
+        Query: new Query({
+          Page: undefined,
+          DocMd5: undefined,
+          DocTitle: undefined,
+          FilePath: undefined,
+        }),
+      };
+    }
+
     const Page = toPage(note),
       {
         noteTitle,
         createDate,
         modifiedDate,
         docMd5: DocMd5,
-        noteId,
         originNoteId: OriginNoteId,
       } = note,
       { docTitle: DocTitle, pathFile: FilePath } = getBookFromMap(
@@ -217,8 +254,56 @@ export default class NoteTemplate extends Template<"note"> {
       OriginNoteId,
       ...getPageProps(note),
       hasSource: hasExcerptSource(note),
-      Excerpt: this.getExcerpt({ note }, mediaMap),
       Query: new Query({ Page, DocMd5, DocTitle, FilePath }),
+    };
+  }
+  private getMergedNotes(body: ReturnBody_Note): MergedNoteMeta[] | undefined {
+    const { bookMap, linkedNotes } = body;
+    const rawComments = body.data.comments as noteComment[] | undefined;
+    if (!rawComments || !Array.isArray(rawComments) || rawComments.length === 0)
+      return undefined;
+
+    const parentHasSource = hasExcerptSource(body.data);
+    const parentDocMd5 = body.data.docMd5;
+    const parentPage = toPage(body.data);
+
+    const merged: MergedNoteMeta[] = [];
+    for (const c of rawComments) {
+      if (c.type !== "LinkNote") continue;
+      const note = linkedNotes?.[c.noteid];
+      const meta = this.getNoteMeta(note, bookMap, c.noteid);
+      const mergedPage = note ? toPage(note) : undefined;
+      const sameDoc = Boolean(
+        parentHasSource &&
+          meta.hasSource &&
+          parentDocMd5 &&
+          meta.DocMd5 &&
+          parentDocMd5 === meta.DocMd5,
+      );
+      const samePage = Boolean(
+        sameDoc &&
+          parentPage &&
+          mergedPage &&
+          parentPage[0] === mergedPage[0] &&
+          parentPage[1] === mergedPage[1],
+      );
+      merged.push({
+        ...meta,
+        sameDoc,
+        samePage,
+      });
+    }
+
+    return merged.length > 0 ? merged : undefined;
+  }
+  private getBody(
+    note: Note,
+    bookMap: Record<string, Book>,
+    mediaMap: Record<string, string>,
+  ): Omit<BodyRec, "Comments" | "MergedNotes"> {
+    return {
+      ...this.getNoteMeta(note, bookMap),
+      Excerpt: this.getExcerpt({ note }, mediaMap),
     };
   }
 
@@ -230,6 +315,7 @@ export default class NoteTemplate extends Template<"note"> {
     const view: BodyRec = {
         ...this.getBody(body.data, bookMap, mediaMap),
         Comments: this.getComments(body),
+        MergedNotes: this.getMergedNotes(body),
       },
       parital: Partials = {
         Comments:
