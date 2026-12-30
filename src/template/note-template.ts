@@ -174,9 +174,10 @@ export default class NoteTemplate extends Template<"note"> {
           result.push(new Comment(placeholder, c.noteid));
           break;
         }
-        case "LinkNote":
+        case "LinkNote": {
           // Merged Note
-          if (!linkedNotes[c.noteid]) {
+          const linkedNote = linkedNotes?.[c.noteid];
+          if (!linkedNote) {
             console.error(
               "Cannot find merged note %s in %o",
               c.noteid,
@@ -188,7 +189,7 @@ export default class NoteTemplate extends Template<"note"> {
           result.push({
             Excerpt: this.getExcerpt(
               {
-                note: linkedNotes[c.noteid],
+                note: linkedNote,
                 picBak: (c as linkComment_pic).q_hpic,
                 textBak: c.q_htext,
               },
@@ -198,6 +199,7 @@ export default class NoteTemplate extends Template<"note"> {
             NoteId: c.noteid,
           });
           break;
+        }
         default:
           console.warn(
             "Unknown MarginNote comment type, skipping:",
