@@ -4,8 +4,6 @@ Bridge **MarginNote 4 / 5** (via the `obsidian-bridge` addon) and **Obsidian** u
 
 > Maintained fork of [aidenlx/marginnote-companion](https://github.com/aidenlx/marginnote-companion) (originally adapted for MarginNote 4 by [pazerW/marginnote-companion](https://github.com/pazerW/marginnote-companion)), modernized for Obsidian 1.13+ / Electron 44+, with a rebuilt settings UI, safer media/HTML handling, and a trimmed feature set focused on importing notes and TOC hierarchies.
 
-![MarginNote Bridge demo](assets/demo.webp)
-
 ## Features
 
 - **Note imports from MarginNote 4 / 5 (`obsidian-bridge`)**
