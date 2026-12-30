@@ -120,8 +120,13 @@ export default class NoteTemplate extends Template<"note"> {
           return new Comment(this.getText(c.html, true), c.noteid);
         case "PaintNote": {
           let placeholder: string | undefined = undefined;
-          if (c.paint) placeholder = getPlaceholder("pic", c.paint);
-          else if (c.strokes) placeholder = "%% Some handwrittings %%";
+          if (c.paint) {
+            placeholder = mediaMap[c.paint]
+              ? getPlaceholder("pic", c.paint)
+              : MISSING_IMAGE_PLACEHOLDER;
+          } else if (c.strokes) {
+            placeholder = "%% Some handwrittings %%";
+          }
 
           return new Comment(placeholder, c.noteid);
         }
@@ -253,8 +258,10 @@ export default class NoteTemplate extends Template<"note"> {
         const params = paramStr.split("|");
         if (type === "pic" && params.length === 1 && params[0] !== undefined) {
           const picMd5 = params[0];
-          if ((data = mediaMap[picMd5]))
-            return (await getPicLink(picMd5, data)) ?? _match;
+          if ((data = mediaMap[picMd5])) {
+            return (await getPicLink(picMd5, data)) ?? MISSING_IMAGE_PLACEHOLDER;
+          }
+          return MISSING_IMAGE_PLACEHOLDER;
         } else if (
           type === "video" &&
           params.length === 3 &&
@@ -280,8 +287,12 @@ export default class NoteTemplate extends Template<"note"> {
             }
           } else if ((data = mediaMap[SnapshotMd5])) {
             // fallback to snapshot
-            return (await getPicLink(SnapshotMd5, data, hash)) ?? _match;
+            return (
+              (await getPicLink(SnapshotMd5, data, hash)) ??
+              MISSING_IMAGE_PLACEHOLDER
+            );
           }
+          return MISSING_VIDEO_PLACEHOLDER;
         }
       }
       console.error("unexpected match, skipping...", _match, type, paramStr);
@@ -290,6 +301,8 @@ export default class NoteTemplate extends Template<"note"> {
   }
 }
 
+const MISSING_IMAGE_PLACEHOLDER = "%% Missing image %%";
+const MISSING_VIDEO_PLACEHOLDER = "%% Missing video %%";
 const PHRegex = /<!--(pic|video):(.+?)-->/g;
 const getPlaceholder = (
   ...args:
