@@ -1,10 +1,10 @@
-# MarginNote Companion
+# MarginNote Bridge
 
 Bridge **MarginNote 4 / 5** (via the `obsidian-bridge` addon) and **Obsidian** using customizable Mustache templates — import notes, merged note metadata, images, timestamped video excerpts, and table of contents (TOC) trees cleanly into your vault.
 
 > Maintained fork of [aidenlx/marginnote-companion](https://github.com/aidenlx/marginnote-companion) (originally adapted for MarginNote 4 by [pazerW/marginnote-companion](https://github.com/pazerW/marginnote-companion)), modernized for Obsidian 1.13+ / Electron 44+, with a rebuilt settings UI, safer media/HTML handling, and a trimmed feature set focused on importing notes and TOC hierarchies.
 
-![MarginNote Companion demo](assets/demo.webp)
+![MarginNote Bridge demo](assets/demo.webp)
 
 ## Features
 
@@ -48,14 +48,14 @@ Bridge **MarginNote 4 / 5** (via the `obsidian-bridge` addon) and **Obsidian** u
 ### 2. Install the plugin in Obsidian
 
 1. Download `main.js`, `manifest.json`, and `styles.css` from a release (or build them locally with `npm run build`).
-2. Copy all three files into `<vault>/.obsidian/plugins/marginnote-companion/`.
-3. Reload Obsidian and enable **marginnote-companion** in **Settings → Community plugins** (with **Restricted mode** turned off).
+2. Copy all three files into `<vault>/.obsidian/plugins/marginnote-bridge/`.
+3. Reload Obsidian and enable **MarginNote Bridge** in **Settings → Community plugins** (with **Restricted mode** turned off).
 
 > On macOS, press `Cmd+Shift+.` in Finder to reveal the hidden `.obsidian` folder.
 
 ## Documentation
 
-Full guides, template syntax reference, SVG diagrams, recipes, and troubleshooting live on the [MarginNote Companion wiki](https://github.com/Remyex/marginnote-companion/wiki).
+Full guides, template syntax reference, SVG diagrams, recipes, and troubleshooting live on the [MarginNote Bridge wiki](https://github.com/Remyex/marginnote-bridge/wiki).
 
 ## Privacy & Network
 
