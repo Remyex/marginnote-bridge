@@ -1,6 +1,28 @@
-import { stringify } from "query-string";
-
 import { AddForEachProp } from "../../misc";
+
+const strictUriEncode = (str: string): string =>
+  encodeURIComponent(str).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+
+const stringifyQuery = (
+  obj: Record<string, string | number[]>,
+  encode: boolean,
+): string => {
+  const fmt = (v: string | number) =>
+    encode ? strictUriEncode(String(v)) : String(v);
+  const parts: string[] = [];
+  for (const [key, val] of Object.entries(obj)) {
+    if (Array.isArray(val)) {
+      if (val.length === 0) continue;
+      parts.push(`${fmt(key)}=${val.map(fmt).join(",")}`);
+    } else {
+      parts.push(`${fmt(key)}=${fmt(val)}`);
+    }
+  }
+  return parts.join("&");
+};
 
 const QueryKeys = ["Page", "DocMd5", "DocTitle", "FilePath"] as const;
 type QueryObjRaw = AddForEachProp<
@@ -16,7 +38,6 @@ type QueryObj = Map<
   keyof QueryObjRaw,
   Exclude<QueryObjRaw[keyof QueryObjRaw], undefined>
 >;
-const qsConfig = { arrayFormat: "comma", sort: false } as const;
 const CamelKeyToDash = (items: QueryObj) => {
   const entries = items.entries(),
     convertIterator: typeof entries = {
@@ -90,9 +111,6 @@ export default class Query {
         if (rawVal) target.set(k, rawVal);
       }
     }
-    return stringify(CamelKeyToDash(target), {
-      ...qsConfig,
-      encode: this.encode,
-    });
+    return stringifyQuery(CamelKeyToDash(target), this.encode);
   }
 }

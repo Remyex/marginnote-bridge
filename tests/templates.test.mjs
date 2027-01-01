@@ -46,6 +46,18 @@ test('Query stays immutable and omits missing selected fields', () => {
 	assert.equal(encodedDoc.toString(), 'doc-title=Paper%20A');
 	assert.equal(missingField.toString(), '');
 	assert.equal(base.toString(), 'page=3,3&doc-md5=abc123&doc-title=Paper A');
+
+	const special = new Query({
+		Page: [],
+		DocMd5: 'id1',
+		DocTitle: "A & B (1)!'*",
+		FilePath: '/dir/sub file.pdf',
+	});
+	assert.equal(
+		special.Encode.toString(),
+		'doc-md5=id1&doc-title=A%20%26%20B%20%281%29%21%27%2A&file-path=%2Fdir%2Fsub%20file.pdf',
+	);
+	assert.equal(base.Encode.toString(), 'page=3,3&doc-md5=abc123&doc-title=Paper%20A');
 });
 
 test('Excerpt keeps existing text when excerptPic is missing', () => {
