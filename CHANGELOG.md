@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`{{ShortNoteId}}` placeholder:** Extracts the final segment after the last hyphen of `NoteId` (or the full ID when no hyphen is present) for compact display across **Note body**, `{{#MergedNotes}}`, **Merged notes** (`cmt_linked`), and **TOC item**, and adds it to the `NoteId ▾` toolbar menu and settings search aliases.
+- **`{{#hasSource}}` in Merged notes (`cmt_linked`):** Exposes `hasSource` on merged card entries in **Merged notes** (matching `MergedNotes` metadata), allowing templates to distinguish anchored excerpts (`Note`) from standalone mind-map cards (`Text`).
+
 ## [1.0.1] - 2027-01-01
 
 ### Changed

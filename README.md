@@ -21,7 +21,7 @@ Moving study notes from MarginNote into Obsidian by hand quickly breaks down:
 ## Features
 
 - **Rich note imports from MarginNote 4 / 5 (`obsidian-bridge`):** Imports titles, semicolon-separated aliases, text/Markdown/image/video excerpts, comments, merged notes, creation and modification dates, and `marginnote4app://` backlinks.
-- **Global merged-card metadata (`{{#MergedNotes}}`):** Iterate over source metadata for every merged card (`LinkNote`) anywhere in **Note body** (for example inside a top metadata header), with `sameDoc` and `samePage` flags, **`{{#hasSource}}`** to separate PDF/video excerpts from standalone mind-map cards, and **`{{Page}}` / `{{StartPage}}` / `{{EndPage}}` / `{{NoteId}}` / `{{OriginNoteId}}`**.
+- **Global merged-card metadata (`{{#MergedNotes}}`):** Iterate over source metadata for every merged card (`LinkNote`) anywhere in **Note body** (for example inside a top metadata header), with `sameDoc` and `samePage` flags, **`{{#hasSource}}`** to separate PDF/video excerpts from standalone mind-map cards, and **`{{Page}}` / `{{StartPage}}` / `{{EndPage}}` / `{{NoteId}}` / `{{ShortNoteId}}` / `{{OriginNoteId}}`**.
 - **Consistent link semantics and isolated subtemplates:** **`{{Link}}`** always points to the source MarginNote card backlink, while **`{{RefLink}}`** and **`{{#isLink}}`** in **Comments** cleanly separate link comments from card backlinks. **Comments** and **Merged notes** render in isolated Mustache contexts so parent fields never leak and literal `{{...}}` or LaTeX `$` are never double-parsed.
 - **Rich-text `HtmlNote` and unwrapped `Text.Plain`:** Preserves macOS Cocoa formatting in **`HtmlNote`** comments (bold, italic, underline, strikethrough, and non-default text/background colors) and disables 80-character line wrapping in **`{{Text.Plain}}`**.
 - **Smart attachments and deduplication:** Saves PNG excerpts and image comments into your vault's attachment folder, reusing existing files when filename and byte size match, and resolves attachment paths and relative links against the target note (including non-active panes and **Canvas** cards). Missing media degrades cleanly to `%% Missing image %%` or `%% Missing video %%` without hiding existing text on `{{Excerpt}}`.
@@ -79,8 +79,8 @@ Commands are available from the Command Palette (and can be assigned custom hotk
 | --- | --- | --- |
 | **Note body** | Main note card | `{{Title}}`, `{{Aliases}}`, `{{Excerpt}}`, `{{Link}}`, `{{Page}}`, `{{#hasSource}}`, `{{#MergedNotes}}` (`{{sameDoc}}`, `{{samePage}}`, `{{DocTitle}}`, `{{Page}}`), `{{> Comments}}`, `{{Created}}`, `{{Modified}}` |
 | **Comments** | Each regular comment | `{{.}}`, `{{Text}}`, `{{Text.Plain}}`, `{{Text.Full}}`, `{{RefLink}}`, `{{#isLink}}`, `{{Link}}` |
-| **Merged notes** | Each merged card (`LinkNote`) | `{{Excerpt}}`, `{{Link}}`, `{{NoteId}}` |
-| **TOC item** | Each node in a TOC tree | `{{Summary}}`, `{{Summary.Title}}`, `{{Summary.Excerpt}}`, `{{Summary.Comments}}`, `{{Link}}`, `{{Page}}`, `{{DocTitle}}`, `{{NoteId}}` |
+| **Merged notes** | Each merged card (`LinkNote`) | `{{Excerpt}}`, `{{Link}}`, `{{NoteId}}`, `{{ShortNoteId}}`, `{{#hasSource}}` |
+| **TOC item** | Each node in a TOC tree | `{{Summary}}`, `{{Summary.Title}}`, `{{Summary.Excerpt}}`, `{{Summary.Comments}}`, `{{Link}}`, `{{Page}}`, `{{DocTitle}}`, `{{NoteId}}`, `{{ShortNoteId}}` |
 
 See the [Template Syntax](https://github.com/Remyex/marginnote-bridge/wiki/Template-Syntax) wiki page for the complete placeholder and property reference.
 
