@@ -108,10 +108,10 @@ export default class InputListener extends Events {
     this.plugin.registerDomEvent(window, "focus", () => {
       void this.refreshDesktopCache();
     });
-    this.plugin.registerDomEvent(document, "copy", () => {
+    this.plugin.registerDomEvent(activeDocument, "copy", () => {
       window.setTimeout(() => void this.refreshDesktopCache(), 50);
     });
-    this.plugin.registerDomEvent(document, "cut", () => {
+    this.plugin.registerDomEvent(activeDocument, "cut", () => {
       window.setTimeout(() => void this.refreshDesktopCache(), 50);
     });
     void this.refreshDesktopCache();

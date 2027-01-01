@@ -224,7 +224,7 @@ export class MNCompSettingTab extends PluginSettingTab {
 
         return () => {
           tornDown = true;
-          if (inputEl && document.activeElement === inputEl) {
+          if (inputEl && activeDocument.activeElement === inputEl) {
             commitRename?.(false);
           }
         };
