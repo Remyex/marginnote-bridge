@@ -98,6 +98,11 @@ export const handleError = (
     );
   } else {
     console.error(error);
+    new Notice(
+      t("notice.error.general", {
+        action: t("notice.error.action_insert"),
+      }),
+    );
   }
   callbacks?.final && callbacks.final(error);
 };

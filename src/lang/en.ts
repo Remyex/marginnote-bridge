@@ -15,6 +15,7 @@ const dict = {
     },
     error: {
       general: "Error while {{action}}, check console for details",
+      action_insert: "inserting MarginNote data",
       no_target_data: "Received {{type}} data cannot use this template",
       no_md_view: "No note is currently active",
       no_mn_data: "No MarginNote data received",
