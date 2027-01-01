@@ -13,6 +13,9 @@
 		"skipLibCheck": true,
 		"forceConsistentCasingInFileNames": true,
 		"allowSyntheticDefaultImports": true,
+		"paths": {
+			"@alx-plugins/marginnote": ["./src/typings/marginnote.d.ts"]
+		},
 		"lib": ["ES2021", "DOM"]
 	},
 	"include": ["src/**/*.ts"]
