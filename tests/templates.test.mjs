@@ -71,9 +71,9 @@ test('NoteTemplate isolates Comments context and populates MergedNotes', async (
 	const plugin = await makeMockPlugin();
 	const cfg = plugin.settings.templates.note.cfgs.get('default');
 	cfg.templates.body =
-		'S:{{hasSource}}|M:{{#MergedNotes}}[{{NoteId}}|{{sameDoc}}|{{samePage}}|{{Page}}|{{Link.Url}}]{{/MergedNotes}}|C:{{> Comments}}';
+		'S:{{hasSource}}|ID:{{ShortNoteId}}|M:{{#MergedNotes}}[{{NoteId}}|{{ShortNoteId}}|{{sameDoc}}|{{samePage}}|{{Page}}|{{Link.Url}}]{{/MergedNotes}}|C:{{> Comments}}';
 	cfg.templates.comment = '[own:{{Text}}|ref:{{RefLink.Url}}|isLink:{{isLink}}|leak:{{Link.Url}}]';
-	cfg.templates.cmt_linked = '[merged:{{NoteId}}|{{Excerpt}}|{{Link.Url}}]';
+	cfg.templates.cmt_linked = '[merged:{{NoteId}}|{{ShortNoteId}}|S:{{hasSource}}|{{Excerpt}}|{{Link.Url}}]';
 
 	const tpl = new NoteTemplate(plugin);
 	const body = {
@@ -157,7 +157,7 @@ test('NoteTemplate isolates Comments context and populates MergedNotes', async (
 	assert.equal(warns.length, 1);
 	assert.match(
 		rendered,
-		/^S:true\|M:\[m-1\|true\|true\|5\|marginnote4app:\/\/note\/m-1\]\[m-2\|false\|false\|9\|marginnote4app:\/\/note\/m-2\]\|/,
+		/^S:true\|ID:1\|M:\[m-1\|1\|true\|true\|5\|marginnote4app:\/\/note\/m-1\]\[m-2\|2\|false\|false\|9\|marginnote4app:\/\/note\/m-2\]\|/,
 	);
 	assert.ok(rendered.includes('[own:Literal {{Title}} $$x$&|ref:|isLink:false|leak:]'));
 	assert.ok(rendered.includes('[own:obsidian://open?vault=V|ref:|isLink:false|leak:]'));
@@ -165,10 +165,10 @@ test('NoteTemplate isolates Comments context and populates MergedNotes', async (
 		rendered.includes('[own:|ref:marginnote4app://note/target-1|isLink:true|leak:]'),
 	);
 	assert.ok(
-		rendered.includes('[merged:m-1|Fallback q_htext|marginnote4app://note/m-1]'),
+		rendered.includes('[merged:m-1|1|S:true|Fallback q_htext|marginnote4app://note/m-1]'),
 	);
 	assert.ok(
-		rendered.includes('[merged:m-2|Second excerpt|marginnote4app://note/m-2]'),
+		rendered.includes('[merged:m-2|2|S:true|Second excerpt|marginnote4app://note/m-2]'),
 	);
 });
 
@@ -181,7 +181,7 @@ test('TocItemSummary skips whitespace-only fields in Summary fallback', async ()
 
 	const plugin = await makeMockPlugin();
 	const cfg = plugin.settings.templates.toc.cfgs.get('default');
-	cfg.templates.item = '[{{NoteId}}|{{Page}}|{{Summary}}]';
+	cfg.templates.item = '[{{NoteId}}|{{ShortNoteId}}|{{Page}}|{{Summary}}]';
 	const toc = new TocTemplate(plugin);
 	const out = toc.prerender(
 		{
@@ -190,7 +190,7 @@ test('TocItemSummary skips whitespace-only fields in Summary fallback', async ()
 			last: null,
 			bookMap: {},
 			data: {
-				noteId: 'n1',
+				noteId: 'D7EA2870-A985-4320-8022-7D75A9C6B2E6',
 				noteTitle: '  ',
 				startPage: 4,
 				endPage: 4,
@@ -200,7 +200,7 @@ test('TocItemSummary skips whitespace-only fields in Summary fallback', async ()
 		},
 		'default',
 	);
-	assert.equal(out, '[n1|4|Fallback note]');
+	assert.equal(out, '[D7EA2870-A985-4320-8022-7D75A9C6B2E6|7D75A9C6B2E6|4|Fallback note]');
 });
 
 test('RenderError handles undefined and circular values safely', () => {

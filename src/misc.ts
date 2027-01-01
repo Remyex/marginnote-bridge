@@ -43,3 +43,14 @@ export const getBookFromMap = (
   md5: string | undefined,
   map: Record<string, Book> | undefined,
 ): Partial<Book> => (md5 && map?.[md5]) || {};
+
+export const getShortNoteId = (
+  noteId: string | undefined,
+): string | undefined => {
+  const trimmed = noteId?.trim();
+  if (!trimmed) return undefined;
+  const lastHyphen = trimmed.lastIndexOf("-");
+  return lastHyphen >= 0 && lastHyphen < trimmed.length - 1
+    ? trimmed.slice(lastHyphen + 1)
+    : trimmed;
+};

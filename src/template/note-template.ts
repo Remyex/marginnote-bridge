@@ -11,6 +11,7 @@ import {
   AddForEachProp,
   getBookFromMap,
   getPageProps,
+  getShortNoteId,
   toPage,
 } from "../misc";
 import MNComp from "../main";
@@ -35,6 +36,7 @@ type NoteMeta = PHValMap<
   | "DocTitle"
   | "DocMd5"
   | "NoteId"
+  | "ShortNoteId"
   | "OriginNoteId"
   | "Page"
   | "StartPage"
@@ -71,6 +73,8 @@ type CommentRec =
       Excerpt: Excerpt | undefined;
       Link: Link | undefined;
       NoteId: string | undefined;
+      ShortNoteId: string | undefined;
+      hasSource: boolean;
     };
 
 export default class NoteTemplate extends Template<"note"> {
@@ -161,6 +165,8 @@ export default class NoteTemplate extends Template<"note"> {
             ),
             Link: Link.getInst({ id: c.noteid }),
             NoteId: c.noteid,
+            ShortNoteId: getShortNoteId(c.noteid),
+            hasSource: linkedNote ? hasExcerptSource(linkedNote) : false,
           });
           break;
         }
@@ -193,6 +199,7 @@ export default class NoteTemplate extends Template<"note"> {
         DocTitle: undefined,
         DocMd5: undefined,
         NoteId: noteId,
+        ShortNoteId: getShortNoteId(noteId),
         OriginNoteId: undefined,
         Page: undefined,
         StartPage: undefined,
@@ -229,6 +236,7 @@ export default class NoteTemplate extends Template<"note"> {
       DocTitle,
       DocMd5,
       NoteId: noteId,
+      ShortNoteId: getShortNoteId(noteId),
       OriginNoteId,
       ...getPageProps(note),
       hasSource: hasExcerptSource(note),

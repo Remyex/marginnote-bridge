@@ -1,6 +1,12 @@
 import { ReturnBody_Toc, Toc } from "@aidenlx/obsidian-bridge";
 
-import { AddForEachProp, getBookFromMap, getPageProps, toPage } from "../misc";
+import {
+  AddForEachProp,
+  getBookFromMap,
+  getPageProps,
+  getShortNoteId,
+  toPage,
+} from "../misc";
 import MNComp from "../main";
 import Link from "./basic/link";
 import Query from "./basic/query";
@@ -11,6 +17,7 @@ type TocRec = PHValMap<
   | "DocTitle"
   | "DocMd5"
   | "NoteId"
+  | "ShortNoteId"
   | "Page"
   | "StartPage"
   | "EndPage"
@@ -50,6 +57,7 @@ export default class TocTemplate extends Template<"toc"> {
             DocTitle,
             FilePath,
             NoteId: id,
+            ShortNoteId: getShortNoteId(id),
             ...getPageProps(toc),
             Link: Link.getInst({ id }),
             Summary: new TocItemSummary(Title, Excerpt, AllText),

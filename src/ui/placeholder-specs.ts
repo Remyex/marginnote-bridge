@@ -110,12 +110,20 @@ const ID_SUB_ITEMS: PlaceholderSubItem[] = [
     section: "ids",
   },
   {
+    label: "{{ShortNoteId}}",
+    insert: "{{ShortNoteId}}",
+    hint: "Last UUID segment after the final hyphen (display ID)",
+    section: "ids",
+  },
+  {
     label: "{{OriginNoteId}}",
     insert: "{{OriginNoteId}}",
     hint: "Original source excerpt ID (when cloned/copied)",
     section: "ids",
   },
 ];
+
+const ID_SHORT_SUB_ITEMS: PlaceholderSubItem[] = ID_SUB_ITEMS.slice(0, 2);
 
 const DATE_SUB_ITEMS: PlaceholderSubItem[] = [
   {
@@ -351,7 +359,7 @@ const noteIdFamilySpec: PlaceholderSpec = {
   label: "NoteId",
   insert: "{{NoteId}}",
   hint: "{{NoteId}} — unique card ID (UUID)",
-  menuHint: "Also: OriginNoteId",
+  menuHint: "Also: ShortNoteId, OriginNoteId",
   children: ID_SUB_ITEMS,
 };
 
@@ -359,6 +367,8 @@ const noteIdOnlySpec = (hint: string): PlaceholderSpec => ({
   label: "NoteId",
   insert: "{{NoteId}}",
   hint,
+  menuHint: "Also: ShortNoteId",
+  children: ID_SHORT_SUB_ITEMS,
 });
 
 const modifiedSpec: PlaceholderSpec = {
@@ -551,6 +561,7 @@ const NOTE_MERGED_CATALOG: PlaceholderCatalog = {
       items: [
         linkSpec("{{Link}} — backlink to the merged note"),
         noteIdOnlySpec("{{NoteId}} — unique merged card ID (UUID)"),
+        hasSourceSpec,
       ],
     },
   ],
