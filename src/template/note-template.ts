@@ -144,11 +144,9 @@ export default class NoteTemplate extends Template<"note"> {
           // Merged Note
           const linkedNote = linkedNotes?.[c.noteid];
           if (!linkedNote) {
-            console.error(
-              "Cannot find merged note %s in %o",
+            console.warn(
+              "Merged note %s missing from linkedNotes; using fallback fields.",
               c.noteid,
-              linkedNotes,
-              body,
             );
           }
 
