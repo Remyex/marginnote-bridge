@@ -13,11 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2027-01-01
+
 ### Changed
 
 - **Zero-dependency query string builder:** Replaced `query-string` with a minimal internal helper (`stringifyQuery`) to shrink the bundle and drop transitive vulnerabilities.
 
 ### Fixed
+
+- **Settings persistence across restarts:** Removed the mutating `toJSONPatch` on `settings.templates` that caused `JSON.stringify` to throw `TypeError: undefined is not iterable` during `saveSettings()`, and serialized concurrent writes so `data.json` is always saved reliably.
 
 - **Pop-out window compatibility:** Switched clipboard (`copy`/`cut`) listeners and settings teardown rename checks from `document` to `activeDocument`.
 - **Settings template rename on teardown:** Persists an in-progress template rename when closing the settings tab without triggering a re-render.
@@ -83,5 +87,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Video note mapping and embeds:** Fixed `http:` / `https:` / `file:` URL validation, preserved `emptyStateText` on invalid input, sanitized and rounded `#t=start,end` fragments to milliseconds (fixing `undefined` and `0` falsy bugs), escaped brackets and spaces/parentheses in external Markdown video embeds, preserved existing URL fragments, trimmed saved `mapTo` URLs, and blocked saving empty `videoMd5` keys.
 - **Notices and logs:** Fixed typos and inconsistent error messages across user-facing notices and console logs.
 
-[unreleased]: https://github.com/Remyex/marginnote-bridge/compare/1.0.0...HEAD
+[unreleased]: https://github.com/Remyex/marginnote-bridge/compare/1.0.1...HEAD
+[1.0.1]: https://github.com/Remyex/marginnote-bridge/compare/1.0.0...1.0.1
 [1.0.0]: https://github.com/Remyex/marginnote-bridge/releases/tag/1.0.0
