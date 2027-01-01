@@ -110,17 +110,23 @@ export default abstract class Template<T extends TplCfgTypes> {
     return new RenderError(internalErr, tplName, this.templateKey);
   }
 }
+const formatUnknownError = (err: unknown): string => {
+  if (err instanceof Error) return `${err.name}: ${err.message}`;
+  if (typeof err === "string") return err;
+  try {
+    return JSON.stringify(err) ?? String(err);
+  } catch {
+    return String(err);
+  }
+};
+
 export class RenderError extends Error {
   constructor(
     internalErr: unknown,
     public tplName: string,
     public type: TplCfgTypes,
   ) {
-    super(
-      internalErr instanceof Error
-        ? `${internalErr.name}: ${internalErr.message}`
-        : JSON.stringify(internalErr),
-    );
+    super(formatUnknownError(internalErr));
     this.name = `RenderError(${type}-${tplName})`;
   }
 }
