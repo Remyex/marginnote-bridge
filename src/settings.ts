@@ -57,31 +57,10 @@ export const DEFAULT_SETTINGS: MNCompSettings = {
   videoMap: new Map<string, VideoMapInfo>(),
 };
 
-type PatchedJSON<S, J> = S & {
-  toJSON?: {
-    (this: S): J;
-    manual_patch?: true;
-  };
-};
-
-const toJSONPatch = <K extends keyof PatchJSON>(
-  obj: PatchJSON[K]["src"],
-  key: K,
-): PatchJSON[K]["src"] => {
-  const input = obj as PatchedJSON<PatchJSON[K]["src"], PatchJSON[K]["json"]>;
-
-  if (input.toJSON?.manual_patch !== true) {
-    const fn = function (this: PatchJSON[K]["src"]) {
-      return cvtFunc[key].toJSON(this);
-    } as {
-      (this: PatchJSON[K]["src"]): PatchJSON[K]["json"];
-      manual_patch?: true;
-    };
-    fn.manual_patch = true;
-    input.toJSON = fn;
-  }
-
-  return obj;
+type SerializedMNCompSettings = {
+  defaultDateFormat: string;
+} & {
+  [K in keyof PatchJSON]: PatchJSON[K]["json"];
 };
 
 type CvtMap = {
@@ -99,11 +78,18 @@ const cvtFunc: CvtMap = {
   templates: {
     toJSON: (src) => {
       const result: Record<string, { cfgs: Record<string, unknown> }> = {};
-      for (const cfgType of Object.keys(src) as TplCfgTypes[]) {
+      for (const cfgType of Object.keys(
+        DEFAULT_SETTINGS.templates,
+      ) as TplCfgTypes[]) {
         const entry = src[cfgType];
+        if (!entry?.cfgs || !(entry.cfgs instanceof Map)) continue;
+        const cfgsObj: Record<string, unknown> = {};
+        for (const [k, v] of entry.cfgs) {
+          cfgsObj[k] = cloneDeep(v);
+        }
         result[cfgType] = {
           ...cloneDeep(entry),
-          cfgs: Object.fromEntries(entry.cfgs) as Record<string, unknown>,
+          cfgs: cfgsObj,
         };
       }
       return result as unknown as TemplateSettings["json"];
@@ -197,13 +183,46 @@ export async function loadSettings(this: MNComp) {
   }
 }
 
+export function serializeSettings(
+  src: MNCompSettings,
+): SerializedMNCompSettings {
+  return {
+    defaultDateFormat: src.defaultDateFormat,
+    videoMap: cvtFunc.videoMap.toJSON(src.videoMap),
+    templates: cvtFunc.templates.toJSON(src.templates),
+  };
+}
+
+interface SaveQueueState {
+  inFlight: Promise<void> | null;
+  pending: boolean;
+}
+
+const saveQueues = new WeakMap<MNComp, SaveQueueState>();
+
 export async function saveSettings(this: MNComp) {
-  const src = this.settings;
-  if (src.videoMap) {
-    src.videoMap = toJSONPatch(src.videoMap, "videoMap");
+  let state = saveQueues.get(this);
+  if (!state) {
+    state = { inFlight: null, pending: false };
+    saveQueues.set(this, state);
   }
-  if (src.templates) {
-    src.templates = toJSONPatch(src.templates, "templates");
+  state.pending = true;
+  if (state.inFlight) {
+    await state.inFlight;
+    return;
   }
-  await this.saveData(this.settings);
+
+  const run = async () => {
+    try {
+      while (state.pending) {
+        state.pending = false;
+        await this.saveData(serializeSettings(this.settings));
+      }
+    } finally {
+      state.inFlight = null;
+    }
+  };
+
+  state.inFlight = run();
+  await state.inFlight;
 }

@@ -2,7 +2,7 @@ import equal from "fast-deep-equal/es6";
 
 import t from "../lang/helper";
 import MNComp from "../main";
-import { DEFAULT_TPL_NAME } from "../settings";
+import { DEFAULT_SETTINGS, DEFAULT_TPL_NAME } from "../settings";
 import { TplCfgTypes } from "../typings/tpl-cfg";
 
 const getTemplateCommandId = (type: TplCfgTypes, name: string): string =>
@@ -16,9 +16,12 @@ export const syncTemplateCommands = (
   const { templates } = plugin.settings;
   const desired = new Map<string, { type: TplCfgTypes; name: string }>();
 
-  for (const key of Object.keys(templates)) {
-    const type = key as TplCfgTypes;
-    for (const [name, cfg] of templates[type].cfgs.entries()) {
+  for (const type of Object.keys(
+    DEFAULT_SETTINGS.templates,
+  ) as TplCfgTypes[]) {
+    const entry = templates[type];
+    if (!entry?.cfgs) continue;
+    for (const [name, cfg] of entry.cfgs.entries()) {
       if (!cfg.cmd) continue;
       desired.set(getTemplateCommandId(type, name), { type, name });
     }

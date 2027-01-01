@@ -154,7 +154,6 @@ export class MNCompSettingTab extends PluginSettingTab {
         const ref = this.tplRefs.get(id);
         const current = ref ? (this.getCurrentTemplateName(ref) ?? "") : "";
         let draft = current;
-        let inputEl: HTMLInputElement | null = null;
 
         const validateName = (raw: string): string | null => {
           const candidate = raw.trim();
@@ -174,7 +173,6 @@ export class MNCompSettingTab extends PluginSettingTab {
         let commitRename: ((refresh: boolean) => void) | null = null;
 
         setting.addText((text) => {
-          inputEl = text.inputEl;
           commitRename = (refresh: boolean) => {
             const active = ref ? this.getCurrentTemplateName(ref) : undefined;
             if (!active) return;
@@ -224,9 +222,7 @@ export class MNCompSettingTab extends PluginSettingTab {
 
         return () => {
           tornDown = true;
-          if (inputEl && activeDocument.activeElement === inputEl) {
-            commitRename?.(false);
-          }
+          commitRename?.(false);
         };
       },
     };

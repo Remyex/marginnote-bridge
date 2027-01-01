@@ -7,6 +7,7 @@ const {
 	DEFAULT_SETTINGS,
 	DEFAULT_TPL_NAME,
 	loadSettings,
+	saveSettings,
 } = loadTsModule('src/settings.ts');
 const { default: Text } = loadTsModule('src/template/basic/text.ts');
 
@@ -39,6 +40,69 @@ test('loadSettings never mutates DEFAULT_SETTINGS and recovers missing sections'
 	);
 	assert.ok(recovered.templates.toc.cfgs.has(DEFAULT_TPL_NAME));
 	assert.ok(recovered.videoMap instanceof Map);
+});
+
+test('saveSettings persists all sections cleanly across JSON round-trip without mutating templates', async () => {
+	let persistedJson = null;
+	let saveCalls = 0;
+	const pluginCtx = {
+		loadData: async () => (persistedJson ? JSON.parse(persistedJson) : null),
+		saveData: async (data) => {
+			saveCalls++;
+			await new Promise((resolve) => setTimeout(resolve, 5));
+			persistedJson = JSON.stringify(data, null, 2);
+		},
+	};
+
+	await loadSettings.call(pluginCtx);
+	pluginCtx.settings.defaultDateFormat = 'YYYY-MM-DD HH:mm';
+	pluginCtx.settings.templates.note.cfgs.get(DEFAULT_TPL_NAME).templates.body =
+		'CUSTOM BODY {{Excerpt}}';
+	pluginCtx.settings.templates.note.cfgs.set('Academic', {
+		templates: {
+			body: '## {{Title}}\n{{Excerpt}}',
+			comment: '> {{Text}}',
+			cmt_linked: '> {{Link}}',
+		},
+		pin: false,
+		cmd: true,
+	});
+	pluginCtx.settings.templates.toc.cfgs.get(DEFAULT_TPL_NAME).indentChar = '  ';
+	pluginCtx.settings.videoMap.set('vid123', {
+		srcName: 'lecture.mp4',
+		mapTo: 'videos/lecture.mp4',
+	});
+
+	// Concurrent saves should serialize cleanly and never pollute templates keys
+	await Promise.all([saveSettings.call(pluginCtx), saveSettings.call(pluginCtx)]);
+	assert.ok(saveCalls >= 1);
+	assert.deepEqual(Object.keys(pluginCtx.settings.templates).sort(), ['note', 'toc']);
+	assert.ok(persistedJson);
+
+	// Reload into a fresh plugin instance (simulating Obsidian restart)
+	const reloadedCtx = {
+		loadData: async () => JSON.parse(persistedJson),
+	};
+	await loadSettings.call(reloadedCtx);
+
+	assert.equal(reloadedCtx.settings.defaultDateFormat, 'YYYY-MM-DD HH:mm');
+	assert.equal(
+		reloadedCtx.settings.templates.note.cfgs.get(DEFAULT_TPL_NAME).templates.body,
+		'CUSTOM BODY {{Excerpt}}',
+	);
+	assert.equal(
+		reloadedCtx.settings.templates.note.cfgs.get('Academic').templates.body,
+		'## {{Title}}\n{{Excerpt}}',
+	);
+	assert.equal(reloadedCtx.settings.templates.note.cfgs.get('Academic').pin, false);
+	assert.equal(
+		reloadedCtx.settings.templates.toc.cfgs.get(DEFAULT_TPL_NAME).indentChar,
+		'  ',
+	);
+	assert.deepEqual(reloadedCtx.settings.videoMap.get('vid123'), {
+		srcName: 'lecture.mp4',
+		mapTo: 'videos/lecture.mp4',
+	});
 });
 
 test('Text.Plain disables 80-character wrapping', () => {
@@ -75,11 +139,21 @@ test('production main.js bundle loads and initializes plugin cleanly', async () 
 		obsidianStub.commands.push(cmd);
 		return cmd;
 	};
-	instance.loadData = async () => null;
-	instance.saveData = async () => {};
+	let storedJson = null;
+	instance.loadData = async () => (storedJson ? JSON.parse(storedJson) : null);
+	instance.saveData = async (data) => {
+		storedJson = JSON.stringify(data, null, 2);
+	};
+	instance.removeCommand = () => {};
 
 	await instance.onload();
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	assert.ok(instance.settings);
 	assert.ok((obsidianStub.commands?.length ?? 0) >= 1);
+
+	instance.settings.defaultDateFormat = 'YYYY/MM/DD';
+	await instance.saveSettings();
+	instance.syncTemplateCommands();
+	assert.ok(storedJson);
+	assert.equal(JSON.parse(storedJson).defaultDateFormat, 'YYYY/MM/DD');
 });
