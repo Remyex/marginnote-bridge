@@ -13,10 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-01
+
 ### Added
 
 - **`{{ShortNoteId}}` placeholder:** Extracts the final segment after the last hyphen of `NoteId` (or the full ID when no hyphen is present) for compact display across **Note body**, `{{#MergedNotes}}`, **Merged notes** (`cmt_linked`), and **TOC item**, and adds it to the `NoteId ▾` toolbar menu and settings search aliases.
 - **`{{#hasSource}}` in Merged notes (`cmt_linked`):** Exposes `hasSource` on merged card entries in **Merged notes** (matching `MergedNotes` metadata), allowing templates to distinguish anchored excerpts (`Note`) from standalone mind-map cards (`Text`).
+
+### Fixed
+
+- **Settings monospace legibility:** Disabled font ligatures (`font-variant-ligatures: none`, `font-feature-settings: "liga" 0, "calt" 0`) across template editors, settings text inputs, placeholder chips/menus, and the preview modal so sequences like `<!--`, `-->`, and `{{` always render as literal characters.
 
 ## [1.0.1] - 2027-01-01
 
