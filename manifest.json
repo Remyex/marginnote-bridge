@@ -1,7 +1,7 @@
 {
 	"id": "marginnote-bridge",
 	"name": "MarginNote Bridge",
-	"version": "1.0.1",
+	"version": "1.1.0",
 	"minAppVersion": "1.13.0",
 	"description": "Bridge MarginNote 4 / 5 with customizable Mustache templates for notes, media, and tables of contents.",
 	"author": "Remyex",
