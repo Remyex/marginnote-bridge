@@ -79,6 +79,12 @@ export const installWindowStub = () => {
 		addEventListener: () => {},
 		removeEventListener: () => {},
 	};
+	if (typeof globalThis.navigator === 'undefined') {
+		Object.defineProperty(globalThis, 'navigator', {
+			value: { clipboard: { readText: async () => '' } },
+			configurable: true,
+		});
+	}
 };
 
 export const loadTsModule = (relPath) => {

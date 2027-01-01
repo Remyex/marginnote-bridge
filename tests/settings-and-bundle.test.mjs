@@ -79,6 +79,7 @@ test('production main.js bundle loads and initializes plugin cleanly', async () 
 	instance.saveData = async () => {};
 
 	await instance.onload();
+	await new Promise((resolve) => setTimeout(resolve, 0));
 	assert.ok(instance.settings);
 	assert.ok((obsidianStub.commands?.length ?? 0) >= 1);
 });
