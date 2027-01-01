@@ -117,6 +117,29 @@ const dict = {
         note_cmt_linked: "Subtemplate rendered for each merged note.",
         toc_item: "Template rendered line by line for each item.",
       },
+      modals: {
+        cancel: "Cancel",
+        close: "Close",
+        new_template: {
+          title_new: "New {{type}} template",
+          title_duplicate: "Duplicate {{type}} template",
+          name_label: "Template name",
+          name_desc: "Unique name shown in menus and commands.",
+          source_label: "Start from",
+          source_desc:
+            "Copy initial template content and options from an existing template.",
+          builtin_default: "Built-in default",
+          current_default: "Default (current)",
+          create: "Create",
+          duplicate: "Duplicate",
+        },
+        preview: {
+          title: "Preview: {{name}}",
+          copy_btn: "Copy output",
+          copied: "Copied rendered preview to clipboard.",
+          copy_failed: "Failed to copy preview to clipboard.",
+        },
+      },
     },
     video: {
       heading: "Mapped videos",

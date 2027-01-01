@@ -1,5 +1,7 @@
 import { App, ButtonComponent, Modal, Notice } from "obsidian";
 
+import t from "../lang/helper";
+
 export default class PreviewModal extends Modal {
   constructor(
     app: App,
@@ -10,7 +12,11 @@ export default class PreviewModal extends Modal {
   }
 
   onOpen(): void {
-    this.setTitle(`Preview: ${this.templateName}`);
+    this.setTitle(
+      t("settings.tpl_cfg.modals.preview.title", {
+        name: this.templateName,
+      }),
+    );
     this.modalEl.addClass("mn-preview-modal");
 
     const pre = this.contentEl.createEl("pre", { cls: "mn-preview-code" });
@@ -18,18 +24,18 @@ export default class PreviewModal extends Modal {
 
     const actions = this.contentEl.createDiv({ cls: "mn-preview-actions" });
     new ButtonComponent(actions)
-      .setButtonText("Copy output")
+      .setButtonText(t("settings.tpl_cfg.modals.preview.copy_btn"))
       .setCta()
       .onClick(async () => {
         try {
           await navigator.clipboard.writeText(this.rendered);
-          new Notice("Copied rendered preview to clipboard.");
+          new Notice(t("settings.tpl_cfg.modals.preview.copied"));
         } catch {
-          new Notice("Failed to copy preview to clipboard.");
+          new Notice(t("settings.tpl_cfg.modals.preview.copy_failed"));
         }
       });
     new ButtonComponent(actions)
-      .setButtonText("Close")
+      .setButtonText(t("settings.tpl_cfg.modals.close"))
       .onClick(() => this.close());
   }
 

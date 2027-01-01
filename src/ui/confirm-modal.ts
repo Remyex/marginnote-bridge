@@ -1,5 +1,7 @@
 import { App, ButtonComponent, Modal } from "obsidian";
 
+import t from "../lang/helper";
+
 export interface ConfirmModalOptions {
   title: string;
   message: string;
@@ -31,7 +33,7 @@ export default class ConfirmModal extends Modal {
 
     const actions = this.contentEl.createDiv({ cls: "mn-modal-actions" });
     new ButtonComponent(actions)
-      .setButtonText(cancelText ?? "Cancel")
+      .setButtonText(cancelText ?? t("settings.tpl_cfg.modals.cancel"))
       .onClick(() => this.close());
 
     const confirmBtn = new ButtonComponent(actions)

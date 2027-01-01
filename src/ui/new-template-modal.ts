@@ -1,5 +1,6 @@
 import { App, ButtonComponent, Modal, Setting } from "obsidian";
 
+import t from "../lang/helper";
 import { DEFAULT_TPL_NAME } from "../settings";
 import { TplCfgTypes } from "../typings/tpl-cfg";
 
@@ -13,7 +14,8 @@ export interface NewTemplateModalOptions {
 }
 
 const getCopySuggestion = (base: string, existing: Set<string>): string => {
-  const label = base === DEFAULT_TPL_NAME ? "Default" : base;
+  const label =
+    base === DEFAULT_TPL_NAME ? t("settings.tpl_cfg.default_name") : base;
   const first = `${label} copy`;
   if (!existing.has(first)) return first;
   let idx = 2;
@@ -49,13 +51,13 @@ export default class NewTemplateModal extends Modal {
   private validate(raw: string): string | null {
     const trimmed = raw.trim();
     if (!trimmed) {
-      return "Template name cannot be empty.";
+      return t("settings.tpl_cfg.errors.empty_name");
     }
-    if (
-      trimmed.toLowerCase() === DEFAULT_TPL_NAME ||
-      this.options.existingNames.includes(trimmed)
-    ) {
-      return "A template with this name already exists.";
+    if (trimmed.toLowerCase() === DEFAULT_TPL_NAME) {
+      return t("settings.tpl_cfg.errors.reserved_name");
+    }
+    if (this.options.existingNames.includes(trimmed)) {
+      return t("settings.tpl_cfg.errors.duplicate_name");
     }
     return null;
   }
@@ -86,20 +88,23 @@ export default class NewTemplateModal extends Modal {
   onOpen(): void {
     const { type, existingNames, duplicateFrom } = this.options;
     const isDuplicate = Boolean(duplicateFrom);
-    const typeLabel = type === "note" ? "note" : "table of contents";
+    const typeLabel = t(`notice.data_type.${type}`);
 
     this.setTitle(
-      isDuplicate
-        ? `Duplicate ${typeLabel} template`
-        : `New ${typeLabel} template`,
+      t(
+        isDuplicate
+          ? "settings.tpl_cfg.modals.new_template.title_duplicate"
+          : "settings.tpl_cfg.modals.new_template.title_new",
+        { type: typeLabel },
+      ),
     );
     this.modalEl.addClass("mn-new-template-modal");
 
     let inputEl: HTMLInputElement | null = null;
 
     new Setting(this.contentEl)
-      .setName("Template name")
-      .setDesc("Unique name shown in menus and commands.")
+      .setName(t("settings.tpl_cfg.modals.new_template.name_label"))
+      .setDesc(t("settings.tpl_cfg.modals.new_template.name_desc"))
       .addText((text) => {
         inputEl = text.inputEl;
         text
@@ -121,14 +126,19 @@ export default class NewTemplateModal extends Modal {
     this.errorEl = this.contentEl.createDiv({ cls: "mn-field-error" });
 
     new Setting(this.contentEl)
-      .setName("Start from")
-      .setDesc("Copy initial template content and options from an existing template.")
+      .setName(t("settings.tpl_cfg.modals.new_template.source_label"))
+      .setDesc(t("settings.tpl_cfg.modals.new_template.source_desc"))
       .addDropdown((dropdown) => {
-        dropdown.addOption(BUILTIN_SOURCE, "Built-in default");
+        dropdown.addOption(
+          BUILTIN_SOURCE,
+          t("settings.tpl_cfg.modals.new_template.builtin_default"),
+        );
         for (const name of existingNames) {
           dropdown.addOption(
             name,
-            name === DEFAULT_TPL_NAME ? "Default (current)" : name,
+            name === DEFAULT_TPL_NAME
+              ? t("settings.tpl_cfg.modals.new_template.current_default")
+              : name,
           );
         }
         dropdown.setValue(this.sourceValue);
@@ -139,11 +149,17 @@ export default class NewTemplateModal extends Modal {
 
     const actions = this.contentEl.createDiv({ cls: "mn-modal-actions" });
     new ButtonComponent(actions)
-      .setButtonText("Cancel")
+      .setButtonText(t("settings.tpl_cfg.modals.cancel"))
       .onClick(() => this.close());
 
     this.submitBtn = new ButtonComponent(actions)
-      .setButtonText(isDuplicate ? "Duplicate" : "Create")
+      .setButtonText(
+        t(
+          isDuplicate
+            ? "settings.tpl_cfg.modals.new_template.duplicate"
+            : "settings.tpl_cfg.modals.new_template.create",
+        ),
+      )
       .setCta()
       .onClick(() => void this.handleSubmit());
 
