@@ -170,25 +170,12 @@ export class MNCompSettingTab extends PluginSettingTab {
           return null;
         };
 
+        let tornDown = false;
+        let commitRename: ((refresh: boolean) => void) | null = null;
+
         setting.addText((text) => {
           inputEl = text.inputEl;
-          text
-            .setPlaceholder(type === "note" ? "Callout" : "Compact")
-            .setValue(current)
-            .onChange((val) => {
-              draft = val;
-              const err = validateName(val);
-              errorEl.setText(err ?? "");
-              errorEl.toggleClass("is-visible", err !== null);
-              text.inputEl.toggleClass("is-invalid", err !== null);
-            });
-          text.inputEl.addEventListener("keydown", (evt) => {
-            if (evt.key === "Enter") {
-              evt.preventDefault();
-              text.inputEl.blur();
-            }
-          });
-          text.inputEl.addEventListener("blur", () => {
+          commitRename = (refresh: boolean) => {
             const active = ref ? this.getCurrentTemplateName(ref) : undefined;
             if (!active) return;
             const candidate = draft.trim();
@@ -208,7 +195,26 @@ export class MNCompSettingTab extends PluginSettingTab {
             renameMapKey(this.getTemplateMap(type), active, candidate);
             this.plugin.syncTemplateCommands();
             void this.plugin.saveSettings();
-            this.update();
+            if (refresh) this.update();
+          };
+          text
+            .setPlaceholder(type === "note" ? "Callout" : "Compact")
+            .setValue(current)
+            .onChange((val) => {
+              draft = val;
+              const err = validateName(val);
+              errorEl.setText(err ?? "");
+              errorEl.toggleClass("is-visible", err !== null);
+              text.inputEl.toggleClass("is-invalid", err !== null);
+            });
+          text.inputEl.addEventListener("keydown", (evt) => {
+            if (evt.key === "Enter") {
+              evt.preventDefault();
+              text.inputEl.blur();
+            }
+          });
+          text.inputEl.addEventListener("blur", () => {
+            if (!tornDown) commitRename?.(true);
           });
         });
 
@@ -217,8 +223,9 @@ export class MNCompSettingTab extends PluginSettingTab {
         });
 
         return () => {
+          tornDown = true;
           if (inputEl && document.activeElement === inputEl) {
-            inputEl.blur();
+            commitRename?.(false);
           }
         };
       },
