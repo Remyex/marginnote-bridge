@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Zero-dependency query string builder:** Replaced `query-string` with a minimal internal helper (`stringifyQuery`) to shrink the bundle and drop transitive vulnerabilities.
+
+### Fixed
+
+- **Pop-out window compatibility:** Switched clipboard (`copy`/`cut`) listeners and settings teardown rename checks from `document` to `activeDocument`.
+- **Settings template rename on teardown:** Persists an in-progress template rename when closing the settings tab without triggering a re-render.
+- **Unexpected insertion errors and error formatting:** Shows a user-facing `Notice` when note/TOC insertion fails unexpectedly, formats unknown or circular `RenderError` values safely, and logs missing `linkedNotes` entries as a concise warning.
+- **Reserved template name validation:** Displays a clear localized error message when attempting to create or duplicate a template with a reserved name.
+
 ## [1.0.0] - 2026-12-30
 
 ### Added
